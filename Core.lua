@@ -25,7 +25,11 @@ local defaults = {
     sortDescending = true,
     -- "On your characters" lines in item tooltips.
     itemTooltip = true,
+    -- Fewer columns in the list, so it fits a small screen.
+    compactList = false,
 }
+
+ns.ISSUES = "github.com/bizzal70/AltGlance/issues"
 
 function ns.Print(msg)
     print("|cffd9a066AltGlance|r: " .. tostring(msg))
@@ -141,16 +145,20 @@ end
 -- does the job, and gets its usual job back once the window hides. When a
 -- fight starts every borrowed button is handed back at once (the last moment
 -- the game allows it), so the D-pad and face buttons always work in a fight,
--- and they are borrowed again once it is over.
+-- and they are borrowed again once it is over. The same while the loot
+-- window is open: it uses A, X and B, so nothing is borrowed until it
+-- closes. A, X and Y are never used for AltGlance's own buttons either
+-- (the shoulder buttons are), so a press meant for the game never does
+-- something in AltGlance.
 local padOwner = CreateFrame("Frame")
 local padWindows = {}   -- { window =, priority =, keys = { [key] = button name } }, highest priority first
-local inFight = false
+local inFight, lootOpen = false, false
 
 local function PadApply()
     if not (SetOverrideBinding and ClearOverrideBindings) then return end
     if InCombatLockdown and InCombatLockdown() then return end
     ClearOverrideBindings(padOwner)
-    if inFight then return end
+    if inFight or lootOpen then return end
     local taken = {}
     for _, entry in ipairs(padWindows) do
         if entry.window:IsShown() then
@@ -166,21 +174,29 @@ end
 function ns.PadApply() pcall(PadApply) end
 
 padOwner:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_REGEN_DISABLED" then
-        inFight = true
+    if event == "PLAYER_REGEN_DISABLED" or event == "LOOT_OPENED" then
+        if event == "LOOT_OPENED" then lootOpen = true else inFight = true end
         if ClearOverrideBindings then pcall(ClearOverrideBindings, padOwner) end
     else
-        inFight = false
+        if event == "LOOT_CLOSED" then lootOpen = false else inFight = false end
         pcall(PadApply)
     end
 end)
-pcall(padOwner.RegisterEvent, padOwner, "PLAYER_REGEN_DISABLED")
-pcall(padOwner.RegisterEvent, padOwner, "PLAYER_REGEN_ENABLED")
+for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_CLOSED" }) do
+    pcall(padOwner.RegisterEvent, padOwner, event)
+end
+function ns.PadState() return inFight, lootOpen end
+
+-- Buttons AltGlance never borrows: the game's own A, X and Y (the loot
+-- window and the game's menus use them).
+ns.PAD_NEVER = { PAD1 = true, PAD3 = true, PAD4 = true }
 
 -- Borrows a controller button for a window while it is shown: "PAD2" is B,
--- "PAD3" X, "PAD4" Y, "PADDUP" and so on the D-pad. When two open windows
--- want the same button, the one with the higher priority has it.
+-- "PADLSHOULDER" / "PADRSHOULDER" the shoulder buttons, "PADDUP" and so on
+-- the D-pad. When two open windows want the same button, the one with the
+-- higher priority has it.
 function ns.PadKey(window, key, action, priority)
+    assert(not ns.PAD_NEVER[key], "AltGlance does not borrow " .. tostring(key))
     local entry
     for _, existing in ipairs(padWindows) do
         if existing.window == window then entry = existing end
@@ -205,6 +221,52 @@ end
 -- The controller's B closes the window, as Escape does.
 function ns.CloseWithPadB(window)
     window.padClose = ns.PadKey(window, "PAD2", function() window:Hide() end)
+end
+
+---------------------------------------------------------------------------
+-- Where each window was put
+---------------------------------------------------------------------------
+
+-- Saves where a window is, in ns.db[field], in the screen's own units (so
+-- it still lands in the same place if the window is drawn at another scale
+-- next time).
+function ns.SavePosition(window, field)
+    local ok, point, _, relativePoint, x, y = pcall(window.GetPoint, window)
+    if not ok or type(point) ~= "string" or type(x) ~= "number" or type(y) ~= "number" then return end
+    local okScale, scale = pcall(window.GetScale, window)
+    if not okScale or type(scale) ~= "number" or scale <= 0 then scale = 1 end
+    ns.db[field] = { point, type(relativePoint) == "string" and relativePoint or point, x * scale, y * scale }
+end
+
+-- Puts a window back where it was saved. Returns false when it never was.
+function ns.RestorePosition(window, field)
+    local position = ns.db[field]
+    if type(position) ~= "table" or type(position[1]) ~= "string" then return false end
+    local okScale, scale = pcall(window.GetScale, window)
+    if not okScale or type(scale) ~= "number" or scale <= 0 then scale = 1 end
+    return (pcall(function()
+        window:ClearAllPoints()
+        window:SetPoint(position[1], UIParent, position[2] or position[1],
+            (tonumber(position[3]) or 0) / scale, (tonumber(position[4]) or 0) / scale)
+    end))
+end
+
+-- Dragging handle moves window, and where it is let go is remembered.
+function ns.MakeDraggable(handle, window, field)
+    handle:EnableMouse(true)
+    handle:RegisterForDrag("LeftButton")
+    handle:SetScript("OnDragStart", function() window:StartMoving() end)
+    handle:SetScript("OnDragStop", function()
+        window:StopMovingOrSizing()
+        ns.SavePosition(window, field)
+    end)
+end
+
+-- Shows a window: scaled to fit the screen, then where it was put last.
+function ns.ShowWindow(window, field)
+    window:Show()
+    ns.FitWindow(window)
+    ns.RestorePosition(window, field)
 end
 
 ---------------------------------------------------------------------------
@@ -624,6 +686,10 @@ SlashCmdList.ALTGLANCE = function(msg)
         end
     elseif command == "options" or command == "settings" or command == "config" then
         ns.ToggleOptions()
+    elseif command == "compact" then
+        ns.SetCompactList(not ns.db.compactList)
+    elseif command == "debug" then
+        ns.PrintDebug()
     elseif command == "tooltip" then
         ns.db.itemTooltip = not ns.db.itemTooltip
         ns.Print("Item tooltips " .. (ns.db.itemTooltip and "show" or "no longer show") .. " how many of the item each character has.")
@@ -645,13 +711,72 @@ SlashCmdList.ALTGLANCE = function(msg)
         ns.Print("/alts tooltip - item tooltips showing each character's count, on or off")
         ns.Print("/alts bank <name> - your bank alt, whose name the mailbox fills in (/alts bank off to clear)")
         ns.Print("/alts forget <name> - remove a character you no longer have")
+        ns.Print("/alts compact - fewer columns in the list, for small screens (on or off)")
         ns.Print("/alts button - show or hide the minimap button")
+        ns.Print("/alts debug - version and key facts, for a bug report at " .. ns.ISSUES)
     end
+end
+
+-- Fewer columns in the list (for a small screen), on or off.
+function ns.SetCompactList(on)
+    ns.db.compactList = on and true or false
+    ns.Print(ns.db.compactList and "The list shows fewer columns, to fit a small screen."
+        or "The list shows every column again.")
+    if ns.RefreshWindow then ns.RefreshWindow() end
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+-- /alts debug: what a bug report needs.
+function ns.PrintDebug()
+    local version = "?"
+    if C_AddOns and C_AddOns.GetAddOnMetadata then
+        local ok, text = pcall(C_AddOns.GetAddOnMetadata, addonName, "Version")
+        if ok and text then version = tostring(text) end
+    end
+    local count, recipes = 0, 0
+    for _ in pairs(ns.db.chars) do count = count + 1 end
+    for _, books in pairs(ns.db.recipes or {}) do
+        for _ in pairs(books) do recipes = recipes + 1 end
+    end
+    local key = ns.CurrentKey()
+    local record = key and ns.db.chars[key]
+    local fight, loot = ns.PadState()
+    local build = "?"
+    if GetBuildInfo then
+        local ok, text, number = pcall(GetBuildInfo)
+        if ok and text then build = tostring(text) .. (number and ("." .. tostring(number)) or "") end
+    end
+    ns.Print(("version %s; %d character%s known; %d profession%s recorded; client %s."):format(version,
+        count, count == 1 and "" or "s", recipes, recipes == 1 and "" or "s", build))
+    if record then
+        local okBank, _, bank = pcall(ns.BankAlt)
+        ns.Print(("this character: %s, realm %q (counted as %q), %s; bank alt here: %s."):format(ns.DisplayName(record),
+            tostring(record.realm), tostring(ns.RealmOf(key, record)), tostring(record.faction),
+            okBank and bank and ns.DisplayName(bank) or "none"))
+    else
+        ns.Print("this character is not recorded yet.")
+    end
+    local gamepad = ns.GamepadMode and ns.GamepadMode() or false
+    ns.Print(("settings: minimap button %s, item tooltips %s, bank age %s, fewer columns %s, sorted by %s; gamepad %s, in a fight %s, loot window %s."):format(
+        ns.db.minimapButton and "on" or "off", ns.db.itemTooltip and "on" or "off", ns.db.bankAge ~= false and "on" or "off",
+        ns.db.compactList and "on" or "off", tostring(ns.db.sortBy), gamepad and "on" or "off",
+        fight and "yes" or "no", loot and "open" or "closed"))
 end
 
 -- Entry in the minimap's addon list.
 function AltGlance_OnAddonCompartmentClick()
     ns.ToggleWindow()
+end
+
+-- Key bindings (Esc > Options > Keybindings > AddOns; Bindings.xml).
+BINDING_HEADER_ALTGLANCE = "AltGlance"
+BINDING_NAME_ALTGLANCE_LIST = "Open the character list"
+BINDING_NAME_ALTGLANCE_PLANNER = "Open the profession planner"
+function AltGlance_ToggleWindow()
+    ns.ToggleWindow()
+end
+function AltGlance_TogglePlanner()
+    ns.TogglePlanner()
 end
 
 -- What changes a character's record while they are played. Not
@@ -667,23 +792,39 @@ local REFRESH_EVENTS = {
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
+-- Sets up the saved data once it has loaded. A new install (no saved data
+-- yet) gets a one-time welcome line; players who already had AltGlance
+-- never see it.
+function ns.LoadSaved()
+    local newInstall = AltGlanceDB == nil
+    AltGlanceDB = AltGlanceDB or {}
+    for key, value in pairs(defaults) do
+        if AltGlanceDB[key] == nil then
+            AltGlanceDB[key] = value
+        end
+    end
+    AltGlanceDB.chars = AltGlanceDB.chars or {}
+    AltGlanceDB.itemLinks = AltGlanceDB.itemLinks or {}
+    if AltGlanceDB.welcomed == nil then AltGlanceDB.welcomed = not newInstall end
+    ns.db = AltGlanceDB
+end
+
+function ns.Welcome()
+    if ns.db.welcomed then return end
+    ns.db.welcomed = true
+    ns.Print("Thanks for installing AltGlance! Type /alts to see your characters. Log in on each of your other characters once and they'll appear in the list too.")
+end
+
 frame:SetScript("OnEvent", function(self, event, loaded)
     if event == "ADDON_LOADED" then
         if loaded ~= addonName then return end
-        AltGlanceDB = AltGlanceDB or {}
-        for key, value in pairs(defaults) do
-            if AltGlanceDB[key] == nil then
-                AltGlanceDB[key] = value
-            end
-        end
-        AltGlanceDB.chars = AltGlanceDB.chars or {}
-        AltGlanceDB.itemLinks = AltGlanceDB.itemLinks or {}
-        ns.db = AltGlanceDB
+        ns.LoadSaved()
         self:UnregisterEvent("ADDON_LOADED")
         return
     end
     if not ns.db then return end
     if event == "PLAYER_LOGIN" then
+        pcall(ns.Welcome)
         -- Registering an event this client does not have throws.
         for _, name in ipairs(REFRESH_EVENTS) do
             pcall(self.RegisterEvent, self, name)

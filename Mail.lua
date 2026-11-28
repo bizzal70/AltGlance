@@ -295,13 +295,19 @@ end
 
 -- What the quests in your log ask you to collect: item name -> how many.
 -- Read from each quest's objectives, so cloth, ore, herbs and the like a
--- quest wants stay in your bags until it is handed in.
+-- quest wants stay in your bags until it is handed in. The second result
+-- lists item goals whose text could not be read (the format on Forever is
+-- unverified), so a miss can be reported.
 function ns.QuestNeeds()
-    local needs = {}
+    local needs, unread = {}, {}
     local function Add(text, kind, required)
         if kind ~= "item" then return end
         local name, count = ObjectiveItem(text, required)
-        if name and count and count > 0 then needs[name] = (needs[name] or 0) + count end
+        if name and count and count > 0 then
+            needs[name] = (needs[name] or 0) + count
+        elseif type(text) == "string" and text ~= "" then
+            unread[#unread + 1] = text
+        end
     end
     local log = C_QuestLog
     if log and log.GetNumQuestLogEntries and log.GetInfo and log.GetQuestObjectives then
@@ -325,12 +331,13 @@ function ns.QuestNeeds()
             end
         end
     end
-    return needs
+    return needs, unread
 end
 
 -- The stacks in your bags of the kinds turned on: { bag, slot, itemID, count }.
 -- Stacks a quest in your log still needs are kept back, enough of them to
--- cover what it asks for; the second result says what was kept, by name.
+-- cover what it asks for; the second result says what was kept, by name,
+-- the third what the quests ask for, the fourth the goals not understood.
 function ns.MaterialsToSend()
     Settings()
     local wanted = {}
@@ -338,9 +345,10 @@ function ns.MaterialsToSend()
         if ns.db.mailKinds[kind.key] then wanted[#wanted + 1] = kind.match end
     end
     local list, kept = {}, {}
-    if not (C_Item and C_Item.GetItemInfoInstant) then return list, kept end
-    local okNeeds, needs = pcall(ns.QuestNeeds)
+    if not (C_Item and C_Item.GetItemInfoInstant) then return list, kept, {}, {} end
+    local okNeeds, needs, unread = pcall(ns.QuestNeeds)
     if not okNeeds or type(needs) ~= "table" then needs = {} end
+    if not okNeeds or type(unread) ~= "table" then unread = {} end
     for _, bag in ipairs(CarriedBags()) do
         local okSlots, slots = pcall(C_Container.GetContainerNumSlots, bag)
         for slot = 1, (okSlots and Usable(slots)) and slots or 0 do
@@ -366,7 +374,22 @@ function ns.MaterialsToSend()
             end
         end
     end
-    return list, kept
+    return list, kept, needs, unread
+end
+
+-- Says in chat what was kept back for quests and why, and any quest goal
+-- whose text could not be read, so a stack mailed by mistake can be
+-- explained (and reported).
+function ns.ReportQuestKept(kept, needs, unread)
+    local names = {}
+    for name in pairs(kept or {}) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        ns.Print(("Kept %d %s in your bags: a quest in your log asks for %d."):format(kept[name], name, (needs or {})[name] or 0))
+    end
+    for _, text in ipairs(unread or {}) do
+        ns.Print(("Could not read the quest goal \"%s\", so nothing is kept back for it. If you see this, please report it: %s"):format(text, ns.ISSUES))
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -441,7 +464,10 @@ function ns.SendNextMail()
         SendMail(target.record.fullName, subject ~= "" and subject or "Items", BoxText(SendMailBodyEditBox))
         return
     end
-    local items = ns.MaterialsToSend()
+    local items, kept, needs, unread = ns.MaterialsToSend()
+    -- Once per run: what stays behind for quests, and why.
+    local reported = sending and sending.questReported
+    if not reported then pcall(ns.ReportQuestKept, kept, needs, unread) end
     if #items == 0 then
         if sending then
             return Finish(("Sent %d stack%s in %d mail%s to %s."):format(sending.stacks, sending.stacks == 1 and "" or "s",
@@ -481,6 +507,7 @@ function ns.SendNextMail()
     end
     sending = sending or { to = target.record.fullName, mails = 0, stacks = 0 }
     sending.pending = attached
+    sending.questReported = true
     SendMail(target.record.fullName, SUBJECT, "")
 end
 
@@ -634,8 +661,18 @@ end
 -- Blizzard puts the mail window in place a moment after the mailbox opens
 -- (the first time, it is still elsewhere when MAIL_SHOW arrives), so the
 -- panel follows its edge while shown instead of reading it once.
+-- Once dragged somewhere, it opens there instead (ns.db.mailPanelPosition),
+-- until Options puts the windows back.
 local placedRight, placedTop
 local function PlacePanel()
+    if panel.dragging then return end
+    if ns.db.mailPanelPosition then
+        if placedRight ~= "saved" then
+            placedRight, placedTop = "saved", "saved"
+            if not ns.RestorePosition(panel, "mailPanelPosition") then ns.db.mailPanelPosition = nil end
+        end
+        return
+    end
     local right, top = MailFrame and MailFrame.GetRight and MailFrame:GetRight(), MailFrame and MailFrame.GetTop and MailFrame:GetTop()
     if type(right) ~= "number" or type(top) ~= "number" then
         if placedRight ~= false then
@@ -653,6 +690,13 @@ local function PlacePanel()
     panel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right * scale + 6 / (panel:GetScale() or 1), top * scale)
 end
 
+-- Forgets where the panel was dragged: it goes back beside the mailbox.
+function ns.FollowMailbox()
+    ns.db.mailPanelPosition = nil
+    placedRight, placedTop = nil, nil
+    if panel and panel:IsShown() then PlacePanel() end
+end
+
 local function CreatePanel()
     -- Its own window beside the mailbox, not a part of it: in gamepad mode
     -- Blizzard's mail navigation walks everything inside the mail window,
@@ -662,6 +706,25 @@ local function CreatePanel()
     panel:SetFrameStrata("HIGH")
     panel:SetClampedToScreen(true)
     panel:EnableMouse(true)
+    -- Drag it by any empty part to move it; it opens there next time.
+    panel:SetMovable(true)
+    panel:RegisterForDrag("LeftButton")
+    panel:SetScript("OnDragStart", function(self)
+        self.dragging = true
+        self:StartMoving()
+    end)
+    panel:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        self.dragging = false
+        ns.SavePosition(self, "mailPanelPosition")
+        placedRight, placedTop = "saved", "saved"
+    end)
+    panel:SetScript("OnHide", function(self)
+        if self.dragging then
+            self:StopMovingOrSizing()
+            self.dragging = false
+        end
+    end)
     Fill(panel, 0.06, 0.06, 0.07, 0.96)
     Outline(panel, 0.5)
     -- Gone whenever the mailbox is, even if the closing event is missed.

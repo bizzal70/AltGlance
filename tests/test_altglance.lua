@@ -56,6 +56,14 @@ C_ClassColor = { GetClassColor = function(classFile) if classFile == "MAGE" then
 local clock = 1800000000
 time = function() return clock end
 
+-- Esc > Options > AddOns.
+local settingsCategories = {}
+Settings = {
+    RegisterCanvasLayoutCategory = function(panel, name) return { panel = panel, name = name } end,
+    RegisterAddOnCategory = function(category) settingsCategories[#settingsCategories + 1] = category end,
+}
+SettingsPanel = CreateFrame("Frame"); SettingsPanel:Hide()
+
 local ns = LoadAddon(ADDON_DIR, "AltGlance")
 local function check(cond, what) if not cond then error("CHECK FAILED: " .. what, 2) end; io.write("pass  ", what, "\n") end
 local function near(a, b) return math.abs(a - b) < 0.0001 end
@@ -68,6 +76,21 @@ check(me and me.name == "Mirabel" and me.level == 12 and me.money == 23456 and m
 check(#me.professions == 2 and me.professions[1].name == "Mining" and me.professions[1].level == 45 and me.professions[1].max == 75, "with their professions")
 check(me.bagFree == 7 and me.bagTotal == 24, "and their free bag space")
 check(me.rested == 400 and me.resting == true and me.seen == clock, "and their rested experience and when they were seen")
+-- A new install (no saved data before) gets one welcome line, once.
+local function PrintedCount(text)
+    local n = 0
+    for _, line in ipairs(printed) do if tostring(line):find(text, 1, true) then n = n + 1 end end
+    return n
+end
+check(PrintedCount("Thanks for installing AltGlance") == 1 and ns.db.welcomed == true, "a new install gets a welcome line")
+-- Only one character known: the list says how the others get there.
+SlashCmdList.ALTGLANCE("")
+local hint
+for _, f in ipairs(Frames()) do
+    if rawget(f, "__text") == "Log in on your other characters once and they'll appear here." then hint = f end
+end
+check(hint and hint.__shown, "with only one character known, the list says to log in on the others")
+SlashCmdList.ALTGLANCE("")
 
 ME.money = 30000; Fire("PLAYER_MONEY")
 ME.level = 13; Fire("PLAYER_LEVEL_UP")
@@ -195,6 +218,7 @@ check(ns.Money(1234567) == "123g 45s 67c" and ns.Ago(clock - 7200) == "2 h ago" 
 -- the window
 SlashCmdList.ALTGLANCE("")
 check(AltGlanceWindow:IsShown(), "/alts opens the list")
+check(not hint.__shown, "with more characters known, that line is gone")
 local shown = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "cells") and f.__shown then shown[#shown + 1] = f end
@@ -325,6 +349,33 @@ for _, m in ipairs(materials) do if m.id == 2589 then hasLinen = true end end
 check(#materials == 13 and not hasLinen and kept["Linen Cloth"] == 10, "cloth a quest in the log asks for is kept, not mailed")
 ns.RefreshMailPanel()
 check(panel.questNote.__text == "Kept for quests: Linen Cloth 10", "and the panel says what was kept: " .. tostring(panel.questNote.__text))
+do
+    -- Chat says what was kept and why, and any quest goal it could not read.
+    local realObjectives = C_QuestLog.GetQuestObjectives
+    C_QuestLog.GetQuestObjectives = function()
+        local list = realObjectives()
+        list[#list + 1] = { text = "Bring the strange thing", type = "item" }
+        return list
+    end
+    local _, keptNow, needs, unread = ns.MaterialsToSend()
+    check(needs["Linen Cloth"] == 6 and #unread == 1 and unread[1] == "Bring the strange thing",
+        "a quest goal whose text cannot be read is noted, not guessed at")
+    local before = #printed
+    ns.ReportQuestKept(keptNow, needs, unread)
+    check(printed[before + 1]:find("Kept 10 Linen Cloth in your bags: a quest in your log asks for 6.", 1, true) ~= nil,
+        "chat says what was kept back for a quest, and why: " .. tostring(printed[before + 1]))
+    check(printed[before + 2]:find("Could not read the quest goal \"Bring the strange thing\"", 1, true) ~= nil
+        and printed[before + 2]:find("github.com/bizzal70/AltGlance/issues", 1, true) ~= nil,
+        "and says when a quest goal could not be read: " .. tostring(printed[before + 2]))
+    -- Pressing Send says it too.
+    local realFrame = SendMailFrame
+    SendMailFrame = { IsShown = function() return false end }
+    before = #printed
+    ns.SendNextMail()
+    check(printed[before + 1] and printed[before + 1]:find("Kept 10 Linen Cloth", 1, true) ~= nil, "pressing Send says what is kept back for quests")
+    SendMailFrame = realFrame
+    C_QuestLog.GetQuestObjectives = realObjectives
+end
 -- Two stacks of tin, five each, and a quest wanting 8: both stay; wanting 5, one stays and the rest go.
 C_QuestLog = nil
 local tinWanted = 8
@@ -811,7 +862,29 @@ do
         "the list borrows B to close and the D-pad to scroll")
     planner:Show(); ns.PadApply()
     check(bound.PAD2 == "CLICK AltGlancePlannerPadPAD2:LeftButton" and bound.PADDDOWN == "CLICK AltGlancePlannerPadPADDDOWN:LeftButton"
-        and bound.PAD3 ~= nil and bound.PAD4 ~= nil and bound.PADDLEFT ~= nil, "with the planner open too, it has B, the D-pad, X and Y")
+        and bound.PADLSHOULDER == "CLICK AltGlancePlannerPadPADLSHOULDER:LeftButton"
+        and bound.PADRSHOULDER == "CLICK AltGlancePlannerPadPADRSHOULDER:LeftButton" and bound.PADDLEFT ~= nil,
+        "with the planner open too, it has B, the D-pad and the shoulder buttons")
+    check(bound.PAD1 == nil and bound.PAD3 == nil and bound.PAD4 == nil, "A, X and Y are never borrowed")
+    -- The loot window: nothing is borrowed while it is open.
+    Fire("LOOT_OPENED")
+    check(next(bound) == nil, "when the loot window opens every borrowed button is handed back")
+    list:Hide(); list:Show(); ns.PadApply()
+    check(next(bound) == nil, "and nothing is borrowed while it stays open, even when a window opens")
+    Fire("LOOT_CLOSED")
+    check(bound.PAD2 == "CLICK AltGlancePlannerPadPAD2:LeftButton" and bound.PADRSHOULDER ~= nil,
+        "once it closes the buttons are borrowed again for the windows still open")
+    local fight, loot = ns.PadState()
+    check(not fight and not loot, "the loot window and fight states are tracked")
+    check(not pcall(ns.PadKey, list, "PAD1", function() end), "AltGlance refuses to borrow A, X or Y")
+    local added
+    planner.add.Click = function() added = true end
+    AltGlancePlannerPadPADLSHOULDER.__scripts.OnClick(AltGlancePlannerPadPADLSHOULDER)
+    check(added, "the left shoulder adds to the plan")
+    planner.add.Click = nil
+    check(AltGlancePlanner.padHint:GetText():find("Left shoulder: add to plan", 1, true) ~= nil
+        and AltGlancePlanner.padHint:GetText():find("Right shoulder: craft", 1, true) ~= nil
+        and not AltGlancePlanner.padHint:GetText():find("X:", 1, true), "the planner's controller line names the shoulder buttons")
     check(pcall(ns.PlannerStep, 1) and pcall(ns.PlannerStep, -1), "the D-pad steps through the recipes")
     AltGlancePlannerPadPAD2.__scripts.OnClick(AltGlancePlannerPadPAD2)
     check(not planner:IsShown(), "B closes the planner")
@@ -860,9 +933,47 @@ do
     ns.PressOption(2)
     check(ns.db.itemTooltip == not before, "a row turns its setting off and on")
     ns.PressOption(2)
+    local resetRow, compactRow
+    for index, row in ipairs(ns.OPTION_ROWS) do
+        if row.action then resetRow = index end
+        if row.text:find("Fewer columns", 1, true) then compactRow = index end
+    end
     ns.db.windowPosition = { "TOP", "TOP", 0, 0 }
-    ns.PressOption(4)
-    check(ns.db.windowPosition == nil, "Put the windows back in the middle forgets where the list was dragged")
+    ns.db.plannerPosition = { "TOP", "TOP", 0, 0 }
+    ns.db.mailPanelPosition = { "TOP", "TOP", 0, 0 }
+    ns.PressOption(resetRow)
+    check(ns.db.windowPosition == nil and ns.db.plannerPosition == nil and ns.db.mailPanelPosition == nil,
+        "Put the windows back in the middle forgets where every window was dragged")
+    -- With a controller: D-pad picks a row, the right shoulder presses it, B closes; never A.
+    local bound = {}
+    SetOverrideBinding = function(_, _, key, command) bound[key] = command end
+    ClearOverrideBindings = function() bound = {} end
+    ns.PadApply()
+    check(bound.PADRSHOULDER == "CLICK AltGlanceOptionsPadPADRSHOULDER:LeftButton" and bound.PAD1 == nil and bound.PAD3 == nil and bound.PAD4 == nil,
+        "in Options the right shoulder presses a row, and A, X and Y are left alone")
+    check(ns.OPTION_ROWS and compactRow ~= nil, "Options has a Fewer columns row")
+    -- Fewer columns, from the Options window.
+    if not AltGlanceWindow:IsShown() then ns.ToggleWindow() end
+    local function HeadingShown(label)
+        for _, f in ipairs(Frames()) do
+            if rawget(f, "column") and f.column.label == label then return f.__shown end
+        end
+    end
+    check(HeadingShown("Last seen in") and HeadingShown("Bags free"), "the list starts with every column")
+    ns.PressOption(compactRow)
+    check(ns.db.compactList == true and not HeadingShown("Last seen in") and not HeadingShown("Bags free")
+        and not HeadingShown("Realm") and not HeadingShown("Bank alt"), "Fewer columns hides Realm, Bank alt, Last seen in and Bags free")
+    check(HeadingShown("Character") and HeadingShown("Gold") and HeadingShown("Professions") and HeadingShown("Last played"),
+        "and keeps the character, gold, professions and when last played")
+    local hiddenCell = false
+    for _, f in ipairs(Frames()) do
+        if rawget(f, "cells") and f.__shown and f.record then hiddenCell = not f.cells.zone.__shown and not f.bank.__shown end
+    end
+    check(hiddenCell, "the rows hide those columns too")
+    SlashCmdList.ALTGLANCE("compact")
+    check(ns.db.compactList == false and HeadingShown("Last seen in"), "/alts compact turns it off again")
+    AltGlanceWindow:Hide()
+    ClearOverrideBindings()
     AltGlanceOptions:Hide()
     AltGlanceWindow.optionsButton.__scripts.OnClick(AltGlanceWindow.optionsButton)
     check(AltGlanceOptions:IsShown(), "the Options button in the list opens it too")
@@ -950,4 +1061,132 @@ do
     for k, record in pairs(ns.db.chars) do record.realm = saved[k] end
     GetRealmName = realGetRealmName
     if AltGlanceWindow:IsShown() then AltGlanceWindow:Hide() end
+end
+
+-- 0.14.0: windows remember where they were put.
+do
+    for _, window in ipairs({ AltGlanceWindow, AltGlancePlanner, AltGlanceOptions }) do
+        if window:IsShown() then window:Hide() end
+    end
+    ns.ResetWindowPositions()
+    -- Each window's drag handle: drag every handle there is and see which
+    -- position gets saved.
+    local fields = { "windowPosition", "plannerPosition", "optionsPosition" }
+    local found = {}
+    for _, handle in ipairs(Frames()) do
+        if handle ~= ns.mailPanel and handle.__scripts.OnDragStart and handle.__scripts.OnDragStop then
+            local before = {}
+            for _, field in ipairs(fields) do before[field] = ns.db[field] end
+            for _, window in ipairs({ AltGlanceWindow, AltGlancePlanner, AltGlanceOptions }) do
+                window.GetPoint = function() return "TOPLEFT", UIParent, "BOTTOMLEFT", 100, 500 end
+                window.GetScale = function() return 0.5 end
+            end
+            pcall(handle.__scripts.OnDragStart, handle)
+            pcall(handle.__scripts.OnDragStop, handle)
+            for _, field in ipairs(fields) do
+                if ns.db[field] ~= before[field] then found[field] = true end
+            end
+        end
+    end
+    for _, window in ipairs({ AltGlanceWindow, AltGlancePlanner, AltGlanceOptions }) do window.GetPoint, window.GetScale = nil, nil end
+    check(found.windowPosition and found.plannerPosition and found.optionsPosition,
+        "dragging the list, the planner or Options saves where it was let go")
+    check(ns.db.plannerPosition[1] == "TOPLEFT" and ns.db.plannerPosition[3] == 50 and ns.db.plannerPosition[4] == 250,
+        "in the screen's units (a window drawn at half size at 100, 500 is at 50, 250)")
+    ns.TogglePlanner()
+    check(AltGlancePlanner.__point[1] == "TOPLEFT" and AltGlancePlanner.__point[2] == UIParent and AltGlancePlanner.__point[4] == 50
+        and AltGlancePlanner.__point[5] == 250, "the planner opens where it was put")
+    AltGlancePlanner:Hide()
+    ns.ToggleWindow()
+    check(AltGlanceWindow.__point[4] == 50, "and so does the list")
+    AltGlanceWindow:Hide()
+    ns.ToggleOptions()
+    check(AltGlanceOptions.__point[4] == 50, "and Options")
+    AltGlanceOptions:Hide()
+    -- The Send materials panel: dragged, it opens there; otherwise beside the mailbox.
+    local mail = ns.mailPanel
+    rawset(mail, "SetPoint", nil)   -- an earlier test replaced it
+    mail.GetPoint = function() return "CENTER", UIParent, "CENTER", 30, -40 end
+    mail.__scripts.OnDragStart(mail)
+    mail.__scripts.OnDragStop(mail)
+    mail.GetPoint = nil
+    check(ns.db.mailPanelPosition and ns.db.mailPanelPosition[3] == 30 and ns.db.mailPanelPosition[4] == -40,
+        "dragging the Send materials panel saves where it is")
+    mail:Hide()
+    Fire("MAIL_SHOW")
+    check(mail.__point[1] == "CENTER" and mail.__point[4] == 30 and mail.__point[5] == -40, "and it opens there next time")
+    ns.ResetWindowPositions()
+    check(ns.db.mailPanelPosition == nil and ns.db.plannerPosition == nil, "Put the windows back sends it back beside the mailbox")
+    Fire("MAIL_CLOSED")
+end
+
+-- Esc > Options > AddOns lists AltGlance, with buttons for its windows.
+do
+    local category = settingsCategories[#settingsCategories]
+    check(category and category.name == "AltGlance" and ns.settingsPanel ~= nil, "AltGlance is listed in Esc > Options > AddOns")
+    if AltGlanceOptions:IsShown() then AltGlanceOptions:Hide() end
+    SettingsPanel:Show()
+    ns.settingsPanel.options.__scripts.OnClick(ns.settingsPanel.options)
+    check(AltGlanceOptions:IsShown(), "its button opens AltGlance's Options window")
+    AltGlanceOptions:Hide()
+    if AltGlanceWindow:IsShown() then AltGlanceWindow:Hide() end
+    ns.settingsPanel.list.__scripts.OnClick(ns.settingsPanel.list)
+    check(AltGlanceWindow:IsShown(), "and another opens the character list")
+    AltGlanceWindow:Hide()
+end
+
+-- Key bindings: Bindings.xml names functions and labels that exist.
+do
+    local h = assert(io.open(ADDON_DIR .. "/Bindings.xml", "r")); local xml = h:read("*a"); h:close()
+    local count = 0
+    for name, body in xml:gmatch('<Binding name="([%w_]+)"[^>]*>%s*(.-)%s*</Binding>') do
+        count = count + 1
+        check(type(_G["BINDING_NAME_" .. name]) == "string", "binding " .. name .. " has a name in the key bindings list")
+        local fn = body:match("^([%w_]+)%(%)$")
+        check(fn ~= nil and type(_G[fn]) == "function", "binding " .. name .. " calls a function that exists: " .. tostring(body))
+    end
+    check(count == 2 and type(BINDING_HEADER_ALTGLANCE) == "string", "two key bindings, under an AltGlance heading")
+    if AltGlanceWindow:IsShown() then AltGlanceWindow:Hide() end
+    AltGlance_ToggleWindow()
+    check(AltGlanceWindow:IsShown(), "the list's key opens the list")
+    AltGlance_ToggleWindow()
+    if AltGlancePlanner:IsShown() then AltGlancePlanner:Hide() end
+    AltGlance_TogglePlanner()
+    check(AltGlancePlanner:IsShown(), "the planner's key opens the planner")
+    AltGlance_TogglePlanner()
+    -- The release packager keeps Bindings.xml (only development files are left out).
+    local p = assert(io.open(ADDON_DIR .. "/.pkgmeta", "r")); local pkg = p:read("*a"); p:close()
+    check(not pkg:find("Bindings", 1, true), "Bindings.xml goes into the release")
+end
+
+-- /alts debug, and the help pointing to where bugs are reported.
+do
+    local before = #printed
+    ADDON_VERSION = "9.9.9"
+    SlashCmdList.ALTGLANCE("debug")
+    local text = table.concat({ unpack(printed, before + 1) }, " | ")
+    check(text:find("version 9.9.9", 1, true) ~= nil and text:find("characters known", 1, true) ~= nil
+        and text:find("realm", 1, true) ~= nil and text:find("fewer columns", 1, true) ~= nil, "/alts debug prints the version and key facts: " .. text)
+    before = #printed
+    SlashCmdList.ALTGLANCE("help")
+    check(printed[#printed]:find("github.com/bizzal70/AltGlance/issues", 1, true) ~= nil, "the help ends pointing to where bugs are reported")
+    check(table.concat({ unpack(printed, before + 1) }, " | "):find("/alts debug", 1, true) ~= nil, "and lists /alts debug")
+end
+
+-- The welcome line is only for new installs: someone who already had
+-- AltGlance never sees it.
+do
+    local realDB = AltGlanceDB
+    AltGlanceDB = { chars = {}, minimapButton = true }
+    ns.LoadSaved()
+    local before = #printed
+    ns.Welcome()
+    check(#printed == before and AltGlanceDB.welcomed == true, "an existing install gets no welcome line")
+    AltGlanceDB = nil
+    ns.LoadSaved()
+    check(AltGlanceDB.welcomed == false, "a new install is marked for its welcome")
+    ns.Welcome(); ns.Welcome()
+    check(#printed == before + 1, "which is shown once")
+    AltGlanceDB = realDB
+    ns.db = realDB
 end

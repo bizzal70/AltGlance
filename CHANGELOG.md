@@ -1,5 +1,18 @@
 # AltGlance
 
+## 0.14.0
+
+- **Controller buttons never clash with the loot window any more.** While the loot window is open, AltGlance hands back every controller button it borrowed (so A, X and B do their usual looting jobs), and borrows them again once it closes. AltGlance also stopped using A, X and Y altogether: in the profession planner the **left shoulder** adds to the plan and the **right shoulder** crafts (or records); in Options the **right shoulder** changes the chosen row. The D-pad and B work as before.
+- **Every window remembers where you put it.** Drag the list, the profession planner, the Options window or the Send materials panel, and it opens there next time. Each is still shrunk to fit a small screen. **Put the AltGlance windows back in the middle** (in Options) puts them all back, and the Send materials panel back beside the mailbox.
+- **Fewer columns, for small screens:** a new setting in Options (or `/alts compact`) leaves out the **Realm**, **Bank alt**, **Last seen in** and **Bags free** columns, so the list fits a handheld's screen. Faction, character, level, gold, rested, professions and last played stay.
+- **Listed in Esc > Options > AddOns**, with buttons that open AltGlance's Options window and the character list.
+- **Key bindings:** in Esc > Options > Keybindings > AddOns you can set a key to open the character list and one to open the profession planner.
+- **Kept back for quests, said in chat:** when you press Send at the mailbox, chat says which materials stay in your bags for a quest and why ("Kept 10 Linen Cloth in your bags: a quest in your log asks for 6."). If AltGlance cannot read a quest's goal, it says that too, so if something gets mailed that a quest needed, you can tell why.
+- **The "Played" column is now "Last played"**, which is what it shows.
+- **With only one character known**, the list says: "Log in on your other characters once and they'll appear here."
+- **A welcome line** the first time AltGlance is installed (players who already had it don't see it).
+- **`/alts debug`** prints the version and a few key facts to paste into a bug report; the `/alts help` list ends with where to report bugs: github.com/bizzal70/AltGlance/issues.
+
 ## 0.13.0
 
 - **Realm type column:** the list shows what kind of realm each character is on (**RP PvP**, **PvP**, **RP** or **Normal**), each in its own colour, read from the realm's name. Click the heading to sort by it; hover the row for the realm's full name. Blank when the realm's name does not say.

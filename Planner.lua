@@ -953,8 +953,10 @@ local function CreateWindow()
     ns.PadKey(window, "PADDDOWN", function() ns.PlannerStep(1) end, 2)
     ns.PadKey(window, "PADDLEFT", function() window.prev:Click() end, 2)
     ns.PadKey(window, "PADDRIGHT", function() window.next:Click() end, 2)
-    ns.PadKey(window, "PAD3", function() window.add:Click() end, 2)
-    ns.PadKey(window, "PAD4", function()
+    -- The shoulder buttons, not A, X or Y (the game's loot window uses those):
+    -- left adds to the plan, right crafts (or records).
+    ns.PadKey(window, "PADLSHOULDER", function() window.add:Click() end, 2)
+    ns.PadKey(window, "PADRSHOULDER", function()
         if window.recordPrompt and window.recordPrompt:IsShown() then window.recordPrompt.button:Click() else window.craft:Click() end
     end, 2)
 
@@ -962,10 +964,7 @@ local function CreateWindow()
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     header:SetHeight(HEADER)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() window:StartMoving() end)
-    header:SetScript("OnDragStop", function() window:StopMovingOrSizing() end)
+    ns.MakeDraggable(header, window, "plannerPosition")
     Fill(header, 0.16, 0.12, 0.08, 1)
     local title = Label(header, ns.Font("GameFontNormalLarge"))
     title:SetPoint("LEFT", PAD, 0)
@@ -1068,7 +1067,7 @@ local function CreateWindow()
     -- With a controller: which buttons do what.
     window.padHint = Label(window, ns.Font("GameFontDisableSmall"))
     window.padHint:SetPoint("TOPLEFT", PAD + 4, -(LIST_TOP + ROWS * ROW_HEIGHT + 22))
-    window.padHint:SetText("Controller: D-pad up/down picks a recipe, left/right changes profession.  X: add to plan.  Y: craft.  B: close.")
+    window.padHint:SetText("Controller: D-pad picks a recipe (left/right: profession).  Left shoulder: add to plan.  Right shoulder: craft.  B: close.")
     legend:SetText("|cff66e666Green|r: can make now.  |cffffd133Yellow *|r: with materials from alts.")
 
     window.empty = Label(window, ns.Font("GameFontHighlight"), "CENTER")
@@ -1099,7 +1098,7 @@ local function CreateWindow()
     prompt.note:SetPoint("TOP", prompt.button, "BOTTOM", 0, -12)
     prompt.note:SetWidth(WIDTH - 120)
     prompt.note:SetWordWrap(true)
-    prompt.note:SetText("The game shows recipes only in the profession window, so each press opens one, reads it and closes it again. With a controller, press Y.")
+    prompt.note:SetText("The game shows recipes only in the profession window, so each press opens one, reads it and closes it again. With a controller, press the right shoulder button.")
     prompt.skip = Button(prompt, 220, 28, "Look at my other characters", function()
         promptSkipped = true
         Refresh()
@@ -1262,7 +1261,7 @@ function ns.TogglePlanner()
         selected = view and view.recipe or nil
         window:Show()
         Refresh()
-        ns.FitWindow(window)
+        ns.ShowWindow(window, "plannerPosition")
     end
 end
 

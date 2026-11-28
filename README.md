@@ -20,7 +20,9 @@ AltGlance keeps a line on every character on your account and shows them all in 
 | Professions | With skill levels |
 | Bank alt | A tick box: tick the character whose name the mailbox fills in (one per realm and faction), untick to clear |
 | Bags free | Free slots out of total |
-| Played | How long since you last played them |
+| Last played | How long since you last played them |
+
+On a small screen (a handheld's, say), turn on **Fewer columns** in Options (or type `/alts compact`): the list leaves out **Realm**, **Bank alt**, **Last seen in** and **Bags free**, and keeps the rest.
 
 Click a column heading to sort by it; click again to reverse. Sorting by **Faction** puts all your Alliance characters together and all your Horde ones together, highest level first within each. Hover a row for more detail.
 
@@ -28,7 +30,11 @@ Click a column heading to sort by it; click again to reverse. Sorting by **Facti
 
 Click the AltGlance button on the minimap, or type `/alts` (or `/altglance`).
 
-A character appears in the list once you have logged in to them with AltGlance enabled, and their line is brought up to date each time you play them. Characters you have not played since installing it are not listed yet.
+A character appears in the list once you have logged in to them with AltGlance enabled, and their line is brought up to date each time you play them. Characters you have not played since installing it are not listed yet (while only one is known, the list says so).
+
+Every AltGlance window can be dragged by its title bar (the Send materials panel by any empty part), and opens where you left it next time. It is also shrunk to fit a small screen. **Put the AltGlance windows back in the middle**, in Options, undoes it.
+
+AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options > Keybindings > AddOns** you can set a key to open the list and one to open the profession planner.
 
 | Command | What it does |
 |---|---|
@@ -37,9 +43,11 @@ A character appears in the list once you have logged in to them with AltGlance e
 | `/alts prof` | The profession planner (also the **Professions** button in the list, or right-click the minimap button) |
 | `/alts options` | The Options window (also the **Options** button in the list) |
 | `/alts tooltip` | Item tooltips showing each character's count, on or off |
+| `/alts compact` | Fewer columns in the list, for small screens, on or off (also in Options) |
 | `/alts bank <name>` | Your bank alt, whose name the mailbox fills in (`/alts bank off` to clear) |
 | `/alts forget <name>` | Remove a character you no longer have |
 | `/alts button` | Show or hide the minimap button |
+| `/alts debug` | The version and a few key facts, to paste into a bug report |
 
 You can also remove a character with the small **x** at the end of their row; it takes two presses.
 
@@ -78,7 +86,7 @@ Open any mailbox and a **Send materials** panel appears beside it:
 2. **What:** turn each kind on or off: **Planned for crafting** (the profession planner's plan, sent to its crafter), **Ore & stone**, **Herbs**, **Leather**, **Cloth**, **Gems**, **Recipes & patterns** (not soulbound), **Fishing catch** (raw fish, other catches and clams), **Other trade goods** (every other crafting material), and **Gear to disenchant** (green, blue and purple weapons and armour that are not soulbound yet). The last five are off until you turn them on.
 3. **Send** (on the mailbox's Send Mail page): everything chosen is mailed, 12 stacks a mail (the game's limit), one mail after another until all of it is on its way. Chat says what went. You pay the usual postage.
 
-Materials a quest in your log asks you to collect stay in your bags too: enough stacks to cover the quest are kept, and the panel says which ("Kept for quests: Linen Cloth 10"). Soulbound items, food and everything else stay in your bags. You can also put any items on the Send Mail page yourself and press the panel's Send: that mail goes to your bank alt as it is (not one with money or C.O.D. on it, which is for the mailbox's own Send). Every button is big enough to tap, and works with a gamepad. Mail only ever goes to a character's **full name** (first and last, as Shannizz Wolfbane): first names are not unique in Forever. A character is offered once AltGlance knows their full name, which it learns the next time you log in to them, and right before each mail it checks again that it is one of yours on the same realm and faction.
+Materials a quest in your log asks you to collect stay in your bags too: enough stacks to cover the quest are kept, and the panel says which ("Kept for quests: Linen Cloth 10"). When you press Send, chat says it too, with why ("Kept 10 Linen Cloth in your bags: a quest in your log asks for 6."), and says so if it could not read a quest's goal. Soulbound items, food and everything else stay in your bags. You can also put any items on the Send Mail page yourself and press the panel's Send: that mail goes to your bank alt as it is (not one with money or C.O.D. on it, which is for the mailbox's own Send). Every button is big enough to tap, and works with a gamepad. Mail only ever goes to a character's **full name** (first and last, as Shannizz Wolfbane): first names are not unique in Forever. A character is offered once AltGlance knows their full name, which it learns the next time you log in to them, and right before each mail it checks again that it is one of yours on the same realm and faction.
 
 ### Your bank alt
 
@@ -89,10 +97,21 @@ Tick their box in the list's **Bank alt** column, press **Make this my bank alt*
 - **Rested experience is estimated** for characters you are not playing. AltGlance knows how much they had when you logged out and whether they were in an inn or city, and works out how much has built up since. Estimates are marked with `~`.
 - **Nothing is sent anywhere.** The list is saved on your own computer with the game's other saved settings.
 - The **Bags free** column counts the bags a character carries, not their bank.
+- **Found a bug?** Type `/alts debug` and paste what it prints into a report at [github.com/bizzal70/AltGlance/issues](https://github.com/bizzal70/AltGlance/issues).
 
 ## Controller
 
-With a game controller, the **B** button closes the AltGlance list and the profession planner, like the X and Escape do. In the planner, the D-pad picks a recipe (up/down) and changes profession (left/right), **X** adds to the plan and **Y** crafts; with only the list open, the D-pad scrolls it. When a fight starts every button AltGlance borrowed is handed straight back. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. (In combat the game does not let addons change a button, so B goes back to normal when the fight ends.)
+With a game controller, while an AltGlance window is open:
+
+| Button | List | Profession planner | Options |
+|---|---|---|---|
+| **B** | Close | Close | Close |
+| **D-pad** up/down | Scroll | Pick a recipe | Pick a row |
+| **D-pad** left/right | | Change profession | |
+| **Left shoulder** | | Add to plan | |
+| **Right shoulder** | | Craft (or Record) | Change the row |
+
+AltGlance never uses **A**, **X** or **Y**, so they always do their usual jobs. While the loot window is open, and when a fight starts, every button AltGlance borrowed is handed straight back; they are borrowed again once the loot window closes or the fight is over. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. (In combat the game does not let addons change a button, so B goes back to normal when the fight ends.)
 
 ## More from this author
 

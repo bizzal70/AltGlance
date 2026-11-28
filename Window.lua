@@ -10,30 +10,41 @@ local ROW_HEIGHT, VISIBLE_ROWS = 24, 14
 local PADDING = 12
 
 -- Columns, left to right. A column with a sort key sorts when clicked.
+-- Optional columns are left out with "Fewer columns" (ns.db.compactList),
+-- so the list fits a small screen.
 local COLUMNS = {
     { key = "faction", label = "Faction", width = 44, sort = "faction", justify = "CENTER" },
     { key = "name", label = "Character", width = 150, sort = "name" },
-    { key = "realmType", label = "Realm", width = 58, sort = "realmType", justify = "CENTER" },
-    { key = "bank", label = "Bank alt", width = 52, justify = "CENTER" },
+    { key = "realmType", label = "Realm", width = 58, sort = "realmType", justify = "CENTER", optional = true },
+    { key = "bank", label = "Bank alt", width = 52, justify = "CENTER", optional = true },
     { key = "level", label = "Level", width = 44, sort = "level", justify = "RIGHT" },
     { key = "money", label = "Gold", width = 112, sort = "money", justify = "RIGHT" },
-    { key = "zone", label = "Last seen in", width = 150, sort = "zone" },
+    { key = "zone", label = "Last seen in", width = 150, sort = "zone", optional = true },
     { key = "rested", label = "Rested", width = 62, sort = "rested", justify = "RIGHT" },
     { key = "professions", label = "Professions", width = 200 },
-    { key = "bags", label = "Bags free", width = 64, sort = "bags", justify = "RIGHT" },
-    { key = "seen", label = "Played", width = 80, sort = "seen", justify = "RIGHT" },
+    { key = "bags", label = "Bags free", width = 64, sort = "bags", justify = "RIGHT", optional = true },
+    { key = "seen", label = "Last played", width = 84, sort = "seen", justify = "RIGHT" },
 }
 local COLUMN_GAP = 10
 local REMOVE_WIDTH = 22
 local SCROLL_WIDTH = 22   -- room for the scroll bar right of the rows
 
-local WIDTH = PADDING * 2 + REMOVE_WIDTH + SCROLL_WIDTH
-for _, column in ipairs(COLUMNS) do
-    WIDTH = WIDTH + column.width + COLUMN_GAP
+local function Shown(column)
+    return not (column.optional and ns.db.compactList)
+end
+
+-- The window's width with the columns shown now.
+local function Width()
+    local width = PADDING * 2 + REMOVE_WIDTH + SCROLL_WIDTH
+    for _, column in ipairs(COLUMNS) do
+        if Shown(column) then width = width + column.width + COLUMN_GAP end
+    end
+    return width
 end
 local HEIGHT = HEADER_HEIGHT + HEADING_HEIGHT + ROW_HEIGHT * VISIBLE_ROWS + FOOTER_HEIGHT + 8
 
 local window, footerLabel, emptyLabel, scrollBar
+local laidOut   -- the compactList setting the columns were last placed for
 local rows, headings = {}, {}
 local offset = 0
 local list = {}
@@ -194,9 +205,28 @@ local function RowOnEnter(row)
     GameTooltip:Show()
 end
 
+-- Places a row's cells for the columns shown now.
+local function PlaceRow(row)
+    row:SetSize(Width() - PADDING * 2 - SCROLL_WIDTH, ROW_HEIGHT)
+    local x = 8
+    for _, column in ipairs(COLUMNS) do
+        local cell = row.cells[column.key]
+        local shown = Shown(column)
+        cell:ClearAllPoints()
+        cell:SetPoint("LEFT", x, 0)
+        cell:SetShown(shown)
+        if column.key == "bank" then
+            row.bank:ClearAllPoints()
+            row.bank:SetPoint("LEFT", x + (column.width - 18) / 2, 0)
+            row.bank:SetShown(shown)
+        end
+        if shown then x = x + column.width + COLUMN_GAP end
+    end
+end
+
 local function CreateRow(index)
     local row = CreateFrame("Button", nil, window)
-    row:SetSize(WIDTH - PADDING * 2 - SCROLL_WIDTH, ROW_HEIGHT)
+    row:SetSize(Width() - PADDING * 2 - SCROLL_WIDTH, ROW_HEIGHT)
     row:SetPoint("TOPLEFT", PADDING, -(HEADER_HEIGHT + HEADING_HEIGHT + (index - 1) * ROW_HEIGHT))
     if index % 2 == 0 then
         Fill(row, 1, 1, 1, 0.03)
@@ -219,17 +249,14 @@ local function CreateRow(index)
     row.faction:SetPoint("LEFT", 8 + (COLUMNS[1].width - ICON_SIZE) / 2, 0)
 
     row.cells = {}
-    local x = 8
     for _, column in ipairs(COLUMNS) do
         local cell = Label(row, ns.Font("GameFontHighlightSmall"), column.justify)
-        cell:SetPoint("LEFT", x, 0)
         cell:SetWidth(column.width)
         row.cells[column.key] = cell
         if column.key == "bank" then
             -- A tick box: ticked for this realm and faction's bank alt.
             local box = CreateFrame("Button", nil, row)
             box:SetSize(18, 18)
-            box:SetPoint("LEFT", x + (column.width - 18) / 2, 0)
             Fill(box, ACCENT_R, ACCENT_G, ACCENT_B, 0.7)
             local inside = box:CreateTexture(nil, "BORDER")
             inside:SetPoint("TOPLEFT", 1, -1)
@@ -259,8 +286,8 @@ local function CreateRow(index)
             box:SetScript("OnLeave", function() GameTooltip:Hide() end)
             row.bank = box
         end
-        x = x + column.width + COLUMN_GAP
     end
+    PlaceRow(row)
 
     -- Removing takes two presses, so a slip does not lose a record.
     local remove = CreateFrame("Button", nil, row)
@@ -299,7 +326,25 @@ local function CreateRow(index)
     return row
 end
 
+-- Places the headings and rows for the columns shown now, and sizes the
+-- window to fit them.
+local function Layout()
+    laidOut = ns.db.compactList and true or false
+    window:SetWidth(Width())
+    local x = PADDING + 8
+    for _, heading in ipairs(headings) do
+        local column = heading.column
+        heading:ClearAllPoints()
+        heading:SetPoint("TOPLEFT", x, -HEADER_HEIGHT)
+        heading:SetShown(Shown(column))
+        if Shown(column) then x = x + column.width + COLUMN_GAP end
+    end
+    for _, row in pairs(rows) do PlaceRow(row) end
+    if window:IsShown() then ns.FitWindow(window) end
+end
+
 local function Refresh()
+    if laidOut ~= (ns.db.compactList and true or false) then Layout() end
     local total
     list, total = ns.Characters()
     offset = math.min(offset, math.max(0, #list - VISIBLE_ROWS))
@@ -346,7 +391,11 @@ local function Refresh()
         heading.label:SetText(column.label .. arrow)
     end
 
-    emptyLabel:SetShown(#list == 0)
+    -- No one yet, or only the character being played: say how the others
+    -- get here.
+    emptyLabel:SetShown(#list <= 1)
+    emptyLabel:SetText(#list == 0 and "No characters recorded yet."
+        or "Log in on your other characters once and they'll appear here.")
     -- Gold cannot cross between the factions, so each one's total is shown
     -- as well, behind its crest.
     local count, gold = {}, {}
@@ -380,13 +429,8 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Window", UIParent)
-    window:SetSize(WIDTH, HEIGHT)
-    local position = ns.db.windowPosition
-    if position then
-        window:SetPoint(position[1], UIParent, position[2], position[3], position[4])
-    else
-        window:SetPoint("CENTER")
-    end
+    window:SetSize(Width(), HEIGHT)
+    window:SetPoint("CENTER")
     window:SetFrameStrata("HIGH")
     window:SetToplevel(true)
     window:EnableMouse(true)
@@ -406,14 +450,8 @@ local function CreateWindow()
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     header:SetHeight(HEADER_HEIGHT)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() window:StartMoving() end)
-    header:SetScript("OnDragStop", function()
-        window:StopMovingOrSizing()
-        local point, _, relativePoint, x, y = window:GetPoint()
-        ns.db.windowPosition = { point, relativePoint, x, y }
-    end)
+    -- Drag the title bar to move it; it opens there next time.
+    ns.MakeDraggable(header, window, "windowPosition")
     Fill(header, 0.16, 0.12, 0.08, 1)
     local title = Label(header, ns.Font("GameFontNormalLarge"))
     title:SetPoint("LEFT", PADDING, 0)
@@ -466,12 +504,10 @@ local function CreateWindow()
     options:SetScript("OnClick", function() ns.ToggleOptions() end)
     window.optionsButton = options
 
-    -- Column headings; the sortable ones are buttons.
-    local x = PADDING + 8
+    -- Column headings; the sortable ones are buttons. Placed by Layout.
     for _, column in ipairs(COLUMNS) do
         local heading = CreateFrame(column.sort and "Button" or "Frame", nil, window)
         heading:SetSize(column.width, HEADING_HEIGHT)
-        heading:SetPoint("TOPLEFT", x, -HEADER_HEIGHT)
         heading.column = column
         heading.label = Label(heading, ns.Font("GameFontDisableSmall"), column.justify)
         heading.label:SetAllPoints()
@@ -483,11 +519,11 @@ local function CreateWindow()
             heading:SetScript("OnClick", function() SortBy(column.sort) end)
         end
         headings[#headings + 1] = heading
-        x = x + column.width + COLUMN_GAP
     end
+    Layout()
 
     emptyLabel = window:CreateFontString(nil, "OVERLAY", ns.Font("GameFontDisable"))
-    emptyLabel:SetPoint("CENTER")
+    emptyLabel:SetPoint("CENTER", 0, -20)
     emptyLabel:SetText("No characters recorded yet.")
 
     local footer = CreateFrame("Frame", nil, window)
@@ -522,8 +558,7 @@ function ns.ToggleWindow()
     else
         ns.Snapshot()
         Refresh()
-        window:Show()
-        ns.FitWindow(window)
+        ns.ShowWindow(window, "windowPosition")
     end
 end
 

@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="ALTGLANCE_LIST" header="ALTGLANCE" category="ADDONS">
+		AltGlance_ToggleWindow()
+	</Binding>
+	<Binding name="ALTGLANCE_PLANNER" category="ADDONS">
+		AltGlance_TogglePlanner()
+	</Binding>
+</Bindings>

@@ -2,7 +2,8 @@ local addonName, ns = ...
 
 -- The Options window: AltGlance's settings in one place. Each row can be
 -- clicked or tapped, or reached with the controller's D-pad and pressed
--- with A. Opened with the Options button in the list, or /alts options.
+-- with the right shoulder button. Opened with the Options button in the
+-- list, /alts options, or Esc > Options > AddOns > AltGlance.
 
 local ACCENT_R, ACCENT_G, ACCENT_B = 0.85, 0.63, 0.40
 local WIDTH, PAD, HEADER, ROW_HEIGHT, ROW_GAP = 400, 14, 38, 30, 4
@@ -40,15 +41,23 @@ end
 
 -- Every AltGlance window back in the middle of the screen (handy if one was
 -- dragged off a small screen).
+-- The Send materials panel goes back beside the mailbox.
+local POSITIONS = {
+    { field = "windowPosition", frame = "AltGlanceWindow" },
+    { field = "plannerPosition", frame = "AltGlancePlanner" },
+    { field = "optionsPosition", frame = "AltGlanceOptions" },
+    { field = "mailPanelPosition" },
+}
 function ns.ResetWindowPositions()
-    ns.db.windowPosition = nil
-    for _, name in ipairs({ "AltGlanceWindow", "AltGlancePlanner", "AltGlanceOptions" }) do
-        local frame = _G[name]
+    for _, entry in ipairs(POSITIONS) do
+        ns.db[entry.field] = nil
+        local frame = entry.frame and _G[entry.frame]
         if frame and frame.ClearAllPoints then
             frame:ClearAllPoints()
             frame:SetPoint("CENTER")
         end
     end
+    if ns.FollowMailbox then ns.FollowMailbox() end
 end
 
 -- The rows: a setting that turns on and off (get, toggle), or a button that
@@ -66,6 +75,9 @@ local ROWS = {
     { text = "Say how old bank counts are in tooltips",
       get = function() return ns.db.bankAge ~= false end,
       toggle = function() ns.db.bankAge = not (ns.db.bankAge ~= false) end },
+    { text = "Fewer columns in the list, for small screens",
+      get = function() return ns.db.compactList end,
+      toggle = function() ns.db.compactList = not ns.db.compactList end },
     { text = "Put the AltGlance windows back in the middle",
       action = function()
           ns.ResetWindowPositions()
@@ -148,20 +160,18 @@ local function CreateWindow()
     Outline(window, 0.55)
     tinsert(UISpecialFrames, addonName .. "Options")
     ns.CloseWithPadB(window)
-    -- While it is open the controller's D-pad moves between the rows and A
-    -- presses one (ahead of the other AltGlance windows).
+    -- While it is open the controller's D-pad moves between the rows and the
+    -- right shoulder button presses one (ahead of the other AltGlance
+    -- windows). Not A: the game's loot window uses it.
     ns.PadKey(window, "PADDUP", function() chosen = math.max(1, chosen - 1); Refresh() end, 3)
     ns.PadKey(window, "PADDDOWN", function() chosen = math.min(#ROWS, chosen + 1); Refresh() end, 3)
-    ns.PadKey(window, "PAD1", function() Press(chosen) end, 3)
+    ns.PadKey(window, "PADRSHOULDER", function() Press(chosen) end, 3)
 
     local header = CreateFrame("Frame", nil, window)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     header:SetHeight(HEADER)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() window:StartMoving() end)
-    header:SetScript("OnDragStop", function() window:StopMovingOrSizing() end)
+    ns.MakeDraggable(header, window, "optionsPosition")
     Fill(header, 0.16, 0.12, 0.08, 1)
     local title = Label(header, "GameFontNormalLarge")
     title:SetPoint("LEFT", PAD, 0)
@@ -197,7 +207,7 @@ local function CreateWindow()
     y = y - 18
     padHint = Label(window, "GameFontDisableSmall")
     padHint:SetPoint("TOPLEFT", PAD, y)
-    padHint:SetText("Controller: D-pad up/down picks a row, A changes it, B closes.")
+    padHint:SetText("Controller: D-pad up/down picks a row, right shoulder changes it, B closes.")
     y = y - 18 - PAD
     window:SetSize(WIDTH, -y)
 end
@@ -208,7 +218,46 @@ function ns.ToggleOptions()
         window:Hide()
     else
         Refresh()
-        window:Show()
-        ns.FitWindow(window)
+        ns.ShowWindow(window, "optionsPosition")
     end
 end
+
+-- Listed in Esc > Options > AddOns: a short description and buttons that
+-- open AltGlance's own windows (its settings live in its Options window).
+local function RegisterSettings()
+    if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
+    local panel = CreateFrame("Frame")
+    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("AltGlance")
+    local text = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    text:SetWidth(520)
+    text:SetJustifyH("LEFT")
+    text:SetText("All your characters at a glance: level, gold, where they are, rested experience, professions and bag space. Its settings are in its own Options window. Type /alts for the list.")
+    local function CloseSettings()
+        if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then pcall(HideUIPanel, SettingsPanel) end
+    end
+    local options = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    options:SetSize(220, 26)
+    options:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    options:SetText("Open AltGlance options")
+    options:SetScript("OnClick", function()
+        CloseSettings()
+        if not (window and window:IsShown()) then ns.ToggleOptions() end
+    end)
+    local list = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    list:SetSize(220, 26)
+    list:SetPoint("LEFT", options, "RIGHT", 12, 0)
+    list:SetText("Open the character list")
+    list:SetScript("OnClick", function()
+        CloseSettings()
+        if not (AltGlanceWindow and AltGlanceWindow:IsShown()) then ns.ToggleWindow() end
+    end)
+    panel.options, panel.list = options, list
+    ns.settingsPanel = panel
+    local category = Settings.RegisterCanvasLayoutCategory(panel, "AltGlance")
+    Settings.RegisterAddOnCategory(category)
+    ns.settingsCategory = category
+end
+pcall(RegisterSettings)
