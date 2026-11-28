@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.17.3
+
+- On a French game client, items a quest asks for ("Tissu de lin : 4/6") are now recognised and kept in your bags when you send materials; the space French puts before the colon used to get in the way.
+
 ## 0.17.2
 
 - Controller button hints (in the planner, its record prompt, and the Options window) show only once you use a controller, not just because the game's gamepad mode is on; mouse players don't see them.

@@ -125,6 +125,10 @@ With a game controller, while an AltGlance window is open:
 
 AltGlance never uses **A**, **X** or **Y**, so they always do their usual jobs. While the loot window is open, and when a fight starts, every button AltGlance borrowed is handed straight back; they are borrowed again once the loot window closes or the fight is over. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. (In combat the game does not let addons change a button, so B goes back to normal when the fight ends.)
 
+## Other languages
+
+AltGlance works on game clients in any language, with one exception: the **Fishing catch** kind in Send materials recognises fish by their English names. On other languages, fish the game files as trade goods are sent under **Other trade goods** instead, and any other fish stay in your bags.
+
 ## More from this author
 
 Other small addons for World of Warcraft: Forever, all free:

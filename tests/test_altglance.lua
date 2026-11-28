@@ -376,6 +376,22 @@ do
     SendMailFrame = realFrame
     C_QuestLog.GetQuestObjectives = realObjectives
 end
+-- 0.17.3: a French quest goal ("Tissu de lin : 4/6") is read without the
+-- space before the colon, also when it is a no-break space.
+do
+    local realObjectives = C_QuestLog.GetQuestObjectives
+    C_QuestLog.GetQuestObjectives = function()
+        return { { text = "Tissu de lin : 4/6", type = "item", numRequired = 6 },
+            { text = "Fer" .. string.char(194, 160) .. ": 1/3", type = "item", numRequired = 3 },
+            { text = "  Linen Cloth: 4/5", type = "item", numRequired = 5 },
+            { text = "2/4 Soie ", type = "item", numRequired = 4 } }
+    end
+    local _, _, needs, unread = ns.MaterialsToSend()
+    check(needs["Tissu de lin"] == 6 and needs["Tissu de lin "] == nil, "a French quest goal's item name has no trailing space")
+    check(needs["Fer"] == 3, "nor a trailing no-break space")
+    check(needs["Linen Cloth"] == 5 and needs["Soie"] == 4 and #unread == 0, "English goals read as before")
+    C_QuestLog.GetQuestObjectives = realObjectives
+end
 -- Two stacks of tin, five each, and a quest wanting 8: both stay; wanting 5, one stays and the rest go.
 C_QuestLog = nil
 local tinWanted = 8

@@ -283,12 +283,29 @@ local function CarriedBags()
     return bags
 end
 
+-- Spaces around a name, including the no-break space French text puts
+-- before a colon ("Tissu de lin : 4/6"). Plain spaces are listed rather
+-- than %s, which on some systems also matches the no-break space's last
+-- byte alone and would leave half of it behind.
+local NBSP = string.char(194, 160)
+local function Trim(text)
+    local before
+    repeat
+        before = text
+        text = text:match("^[ \t\r\n]*(.-)[ \t\r\n]*$")
+        if text:sub(1, 2) == NBSP then text = text:sub(3) end
+        if text:sub(-2) == NBSP then text = text:sub(1, -3) end
+    until text == before
+    return text
+end
+
 -- "4/6 Linen Cloth" (Retail) or "Linen Cloth: 4/6" (the original game):
 -- the item's name and how many the quest wants.
 local function ObjectiveItem(text, required)
     if type(text) ~= "string" then return end
     local name, _, need = text:match("^(.-):%s*(%d+)%s*/%s*(%d+)%s*$")
     if not name then _, need, name = text:match("^%s*(%d+)%s*/%s*(%d+)%s+(.-)%s*$") end
+    if name then name = Trim(name) end
     if not name or name == "" then return end
     return name, tonumber(required) or tonumber(need)
 end
