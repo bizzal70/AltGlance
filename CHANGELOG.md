@@ -1,5 +1,11 @@
 # AltGlance
 
+## 0.16.0
+
+- **New: the "fully rested" notice.** A character away long enough fills up their rested experience (one and a half levels' worth, about 10 days at an inn or in a city, four times that outdoors) and gains no more until played. AltGlance says in chat when one of your other characters gets there, once each ("Fully rested: Bob (level 23)"), at login and every few minutes while you play.
+- The list's Rested column says **full** for them, and every character's tooltip says when they'll be fully rested (and that it's faster at an inn or in a city, when they logged out elsewhere).
+- Turn the notice off in the Options window. Characters at the highest level are left out.
+
 ## 0.15.0
 
 - **New: profession cooldowns across your characters.** Transmutes, Mooncloth and other crafts you can only make once every day or few: AltGlance notes when each character's will be ready again, whether you craft one or just open the profession window.

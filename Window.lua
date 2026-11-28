@@ -145,6 +145,7 @@ end
 local function RestedText(record)
     local fraction, estimated = ns.Rested(record, record.isCurrent)
     if fraction <= 0.005 then return "" end
+    if ns.IsFullyRested and ns.IsFullyRested(record, record.isCurrent) then return "|cff60a0fffull|r" end
     return ("%s+%d%%"):format(estimated and "~" or "", fraction * 100 + 0.5)
 end
 
@@ -201,6 +202,17 @@ local function RowOnEnter(row)
     if fraction > 0.005 then
         GameTooltip:AddLine(("Rested: %d%% of a level%s"):format(fraction * 100 + 0.5,
             estimated and " (estimated from time away)" or ""), 0.6, 0.8, 1)
+    end
+    if ns.IsFullyRested and ns.IsFullyRested(record, record.isCurrent) then
+        GameTooltip:AddLine("Fully rested: one and a half levels' worth", 0.6, 0.8, 1)
+    elseif ns.SecondsToFullyRested then
+        local seconds = ns.SecondsToFullyRested(record, record.isCurrent)
+        if seconds then
+            local days, hours = math.floor(seconds / 86400), math.floor(seconds / 3600) % 24
+            GameTooltip:AddLine(days > 0 and ("Fully rested in %d %s %d h%s"):format(days, days == 1 and "day" or "days", hours,
+                record.resting and "" or " (faster at an inn or in a city)")
+                or ("Fully rested in %d h%s"):format(math.max(1, hours), record.resting and "" or " (faster at an inn or in a city)"), 0.5, 0.6, 0.8)
+        end
     end
     for _, profession in ipairs(record.professions or {}) do
         GameTooltip:AddLine(profession.max and ("%s %d / %d"):format(profession.name, profession.level, profession.max)

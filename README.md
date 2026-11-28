@@ -51,6 +51,10 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 
 You can also remove a character with the small **x** at the end of their row; it takes two presses.
 
+## Fully rested
+
+A character away long enough fills up their rested experience (one and a half levels' worth: about 10 days logged out at an inn or in a city, four times as long elsewhere) and gains no more until played. AltGlance says in chat when one of your other characters gets there ("Fully rested: Bob (level 23)"), shows **full** in the Rested column, and each character's tooltip says when they'll be fully rested. Turn the notice off in the Options window.
+
 ## Profession cooldowns
 
 Transmutes, Mooncloth and other crafts you can make only once every day or few are tracked on every character: when you craft one, or open the profession window, AltGlance notes when it will be ready again. At login, chat says which have come ready ("Ready to craft: Transmute: Arcanite on Alyssa"); a character with one ready says so in green in the list, and their tooltip shows every cooldown and how long is left. `/alts cd` lists them all. A character's cooldowns are only known once they've crafted or opened the profession window with AltGlance installed.

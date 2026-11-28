@@ -34,6 +34,10 @@ All your characters at a glance: level, gold, where they are, rested experience,
 - Money shows the game's coin icons through `C_CurrencyInfo.GetCoinTextureString` where available, otherwise as text.
 - Not run in the real game when written (2026-10-13). Characters on Forever have a first and last name; what `UnitName` returns for them is unverified.
 
+## Fully rested notice (0.16.0, 2026-11-28)
+
+- `Rested.lua`: `ns.IsFullyRested(record, isCurrent)` (estimate from `ns.Rested` at 1.5 levels, xpMax > 0), `ns.SecondsToFullyRested` (uses `ns.RestedRate(record)` from Core: 5% of a level per 8 h resting, a quarter of that outdoors). `ns.AnnounceFullyRested()` on PLAYER_LOGIN (+4 s) and a 300 s ticker: other characters full now with `record.fullTold ~= record.seen`, then sets `fullTold = seen` (so playing them again re-arms it). `db.restedAlert` (Options row). Window: Rested cell "full"; tooltip "Fully rested in N days N h".
+
 ## Profession cooldowns (0.15.0, 2026-11-28)
 
 - `Cooldowns.lua`: `AltGlanceDB.cooldowns[key][spellID] = { name, ready (epoch), told }`, `AltGlanceDB.cooldownSpells[spellID] = name` (learned) plus a built-in `KNOWN` list of classic cooldown spell IDs (Arcanite 17187, Iron to Gold 11479, Mithril to Truesilver 11480, elemental transmutes 17559-17566, Mooncloth 18560; unverified on Forever). Caught on UNIT_SPELLCAST_SUCCEEDED for a known cooldown spell (1 s later: `C_Spell.GetSpellCooldown(id)` table startTime/duration, or the old GetSpellCooldown; else `C_TradeSkillUI.GetRecipeCooldown`), and on TRADE_SKILL_SHOW/LIST_UPDATE (1 s debounce) from `GetAllRecipeIDs` + `GetRecipeCooldown` (seconds left). Under 10 minutes is ignored. PLAYER_LOGIN (+3 s) re-reads the playing character's known spells and `ns.AnnounceReady()` prints newly ready ones once (`told`); a 300 s ticker repeats the announcement. `db.cooldownAlert` (Options row). List: "(cooldown ready)" after professions; tooltip lines. `/alts cd`.

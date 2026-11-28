@@ -1238,3 +1238,34 @@ do
     C_TradeSkillUI = nil
 end
 
+-- 0.16.0: the "fully rested" notice.
+do
+    local current = ns.CurrentKey()
+    ns.db.chars["Player-R1"] = { name = "Restful", level = 23, xp = 0, xpMax = 10000, rested = 0, resting = true, seen = clock }
+    ns.db.chars["Player-R2"] = { name = "Outdoors", level = 30, xp = 0, xpMax = 10000, rested = 0, resting = false, seen = clock }
+    ns.db.chars["Player-R3"] = { name = "Capped", level = 60, xp = 0, xpMax = 0, seen = clock - 400 * 86400 }
+    local resting = ns.db.chars["Player-R1"]
+    check(not ns.IsFullyRested(resting, false), "a character just logged out isn't fully rested")
+    local seconds = ns.SecondsToFullyRested(resting, false)
+    -- 1.5 levels at 5% of a level per 8 hours resting = 240 hours.
+    check(seconds and math.abs(seconds - 240 * 3600) < 60, "resting at an inn, full in 10 days: " .. tostring(seconds and seconds / 3600))
+    check(math.abs(ns.SecondsToFullyRested(ns.db.chars["Player-R2"], false) - 4 * 240 * 3600) < 60, "four times as long outdoors")
+    check(ns.AnnounceFullyRested() == 0, "nothing to say yet")
+    clock = clock + 241 * 3600
+    local before = #printed
+    check(ns.AnnounceFullyRested() == 1 and printed[#printed] == "|cffd9a066AltGlance|r: Fully rested: Restful (level 23).",
+        "once full, chat says so: " .. tostring(printed[#printed]))
+    check(ns.AnnounceFullyRested() == 0, "only once")
+    check(not ns.IsFullyRested(ns.db.chars["Player-R3"], false), "a character at the highest level is never 'fully rested'")
+    -- Played again: told again next time.
+    resting.seen, resting.rested = clock, 0
+    clock = clock + 241 * 3600
+    check(ns.AnnounceFullyRested() >= 1 and printed[#printed]:find("Restful", 1, true), "after being played again, it's said again")
+    ns.db.restedAlert = false
+    resting.seen = clock
+    clock = clock + 241 * 3600
+    check(ns.AnnounceFullyRested() == 0, "the notice can be turned off in the options")
+    ns.db.restedAlert = nil
+    ns.db.chars["Player-R1"], ns.db.chars["Player-R2"], ns.db.chars["Player-R3"] = nil, nil, nil
+end
+

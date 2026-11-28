@@ -566,6 +566,11 @@ end
 -- Rested experience as a fraction of a level: what was recorded, and for a
 -- character who is not being played, what it has probably grown to since.
 -- The second value says whether the figure is such an estimate.
+-- How fast a character away gains rested experience, in levels a second.
+function ns.RestedRate(record)
+    return RESTED_PER_SECOND * (record.resting and 1 or RESTED_OUTDOORS)
+end
+
 function ns.Rested(record, isCurrent)
     if not record.xpMax or record.xpMax <= 0 then return 0, false end
     local fraction = (record.rested or 0) / record.xpMax
