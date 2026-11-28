@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.17.2
+
+- Controller button hints (in the planner, its record prompt, and the Options window) show only once you use a controller, not just because the game's gamepad mode is on; mouse players don't see them.
+
 ## 0.17.1
 
 - The profession planner now counts items in the mail too, as 0.17.0 said: materials mailed to your crafter count as theirs before they collect them.

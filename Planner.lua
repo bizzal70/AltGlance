@@ -742,7 +742,7 @@ local function Refresh()
     pick = math.min(math.max(pick, 1), math.max(#crafters, 1))
     local crafter = Current()
     window.empty:SetShown(crafter == nil)
-    window.padHint:SetShown(ns.GamepadMode and ns.GamepadMode() or false)
+    window.padHint:SetShown(ns.PadUsed())
 
     -- Record / Update: the playing character's professions not recorded
     -- yet first; otherwise the profession shown, if it is theirs.
@@ -783,6 +783,8 @@ local function Refresh()
         prompt.text:SetText(("%s has no recipes recorded yet."):format(me and ns.DisplayName(me) or "This character"))
         prompt.button.label:SetText(record.label:GetText())
         prompt.skip:SetShown(#crafters > 0)
+        prompt.note:SetText("The game shows recipes only in the profession window, so each press opens one, reads it and closes it again."
+            .. (ns.PadUsed() and " With a controller, press the right shoulder button." or ""))
     end
     window.prev:SetShown(#crafters > 1)
     window.next:SetShown(#crafters > 1)
@@ -1100,7 +1102,7 @@ local function CreateWindow()
     prompt.note:SetPoint("TOP", prompt.button, "BOTTOM", 0, -12)
     prompt.note:SetWidth(WIDTH - 120)
     prompt.note:SetWordWrap(true)
-    prompt.note:SetText("The game shows recipes only in the profession window, so each press opens one, reads it and closes it again. With a controller, press the right shoulder button.")
+    prompt.note:SetText("The game shows recipes only in the profession window, so each press opens one, reads it and closes it again.")
     prompt.skip = Button(prompt, 220, 28, "Look at my other characters", function()
         promptSkipped = true
         Refresh()

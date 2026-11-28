@@ -94,7 +94,7 @@ ns.OPTION_ROWS = ROWS
 
 local function Refresh()
     if not window then return end
-    local gamepad = ns.GamepadMode and ns.GamepadMode() or false
+    local gamepad = ns.PadUsed()
     for index, row in ipairs(rows) do
         local option = ROWS[index]
         if option.get then row.tick:SetShown(option.get() and true or false) end
