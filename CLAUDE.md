@@ -34,6 +34,10 @@ All your characters at a glance: level, gold, where they are, rested experience,
 - Money shows the game's coin icons through `C_CurrencyInfo.GetCoinTextureString` where available, otherwise as text.
 - Not run in the real game when written (2026-10-13). Characters on Forever have a first and last name; what `UnitName` returns for them is unverified.
 
+## Items in the mail (0.17.0, 2026-11-28)
+
+- `MailCount.lua`: `hooksecurefunc("SendMail")` (installed at load; the game's own Send and Mail.lua's chained sends both go through the global) notes the attachments (`GetSendMailItem(1..12)`: name, itemID, texture, count; else the last MAIL_SEND_INFO_UPDATE snapshot) and the recipient; MAIL_SEND_SUCCESS adds them to `record.mailItems[itemID]` of the character whose `fullName` matches (`ns.CharacterByMailName`, case-insensitive, realm suffix dropped, only `ns.MailRecipients()`); MAIL_FAILED drops it. MAIL_SHOW / MAIL_INBOX_UPDATE: `ns.ReadInbox()` replaces the playing character's `mailItems` with `GetInboxItem(mail, 1..16)` totals and sets `mailSeen`. `ns.ItemHolders` adds `mail`; `ns.HolderText` names it; `TrimItemLinks` keeps mail IDs. Unverified in game: GetSendMailItem's returns on Forever, and whether attachments are still readable inside the SendMail hook.
+
 ## Fully rested notice (0.16.0, 2026-11-28)
 
 - `Rested.lua`: `ns.IsFullyRested(record, isCurrent)` (estimate from `ns.Rested` at 1.5 levels, xpMax > 0), `ns.SecondsToFullyRested` (uses `ns.RestedRate(record)` from Core: 5% of a level per 8 h resting, a quarter of that outdoors). `ns.AnnounceFullyRested()` on PLAYER_LOGIN (+4 s) and a 300 s ticker: other characters full now with `record.fullTold ~= record.seen`, then sets `fullTold = seen` (so playing them again re-arms it). `db.restedAlert` (Options row). Window: Rested cell "full"; tooltip "Fully rested in N days N h".

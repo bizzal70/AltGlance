@@ -51,6 +51,10 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 
 You can also remove a character with the small **x** at the end of their row; it takes two presses.
 
+## Items in the mail
+
+What one of your characters mails another counts as "in the mail" on the one it went to, until they collect it: item tooltips show it ("7 (bags 3, in the mail 4)"), and so does `/alts find`. Opening the mailbox on a character reads everything waiting there, and taking items out updates it.
+
 ## Fully rested
 
 A character away long enough fills up their rested experience (one and a half levels' worth: about 10 days logged out at an inn or in a city, four times as long elsewhere) and gains no more until played. AltGlance says in chat when one of your other characters gets there ("Fully rested: Bob (level 23)"), shows **full** in the Rested column, and each character's tooltip says when they'll be fully rested. Turn the notice off in the Options window.

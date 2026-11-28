@@ -94,6 +94,7 @@ function ns.TrimItemLinks()
     for _, record in pairs(ns.db.chars) do
         for id in pairs(record.bagItems or {}) do keep[id] = true end
         for id in pairs(record.bankItems or {}) do keep[id] = true end
+        for id in pairs(record.mailItems or {}) do keep[id] = true end
     end
     for _, book in pairs(ns.db.recipes or {}) do
         for _, profession in pairs(book) do
@@ -134,14 +135,16 @@ end
 -- Who holds what
 ---------------------------------------------------------------------------
 
--- Every character holding the item, most first: { record, bags, bank, total }.
+-- Every character holding the item, most first: { record, bags, bank,
+-- mail (sent to them and not collected yet), total }.
 function ns.ItemHolders(itemID)
     local holders = {}
     for _, record in pairs(ns.db.chars) do
         local bags = record.bagItems and record.bagItems[itemID] or 0
         local bank = record.bankItems and record.bankItems[itemID] or 0
-        if bags + bank > 0 then
-            holders[#holders + 1] = { record = record, bags = bags, bank = bank, total = bags + bank }
+        local mail = record.mailItems and record.mailItems[itemID] or 0
+        if bags + bank + mail > 0 then
+            holders[#holders + 1] = { record = record, bags = bags, bank = bank, mail = mail, total = bags + bank + mail }
         end
     end
     table.sort(holders, function(a, b)
@@ -161,6 +164,15 @@ local function BankAge(holder)
 end
 
 function ns.HolderText(holder)
+    local mail = holder.mail or 0
+    if mail > 0 then
+        -- Where each part is, with the mail always named.
+        local parts = {}
+        if holder.bags > 0 then parts[#parts + 1] = "bags " .. holder.bags end
+        if holder.bank > 0 then parts[#parts + 1] = "bank " .. holder.bank .. BankAge(holder) end
+        parts[#parts + 1] = (#parts > 0 and ("in the mail " .. mail) or "in the mail")
+        return ("%d (%s)"):format(holder.total, table.concat(parts, ", "))
+    end
     if holder.bank > 0 and holder.bags > 0 then
         return ("%d (bags %d, bank %d%s)"):format(holder.total, holder.bags, holder.bank, BankAge(holder))
     elseif holder.bank > 0 then

@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.17.0
+
+- **New: items in the mail still count.** What one of your characters mails another (with the game's Send button or AltGlance's Send materials) counts as "in the mail" on the one it went to until they collect it, in item tooltips ("7 (bags 3, in the mail 4)") and in `/alts find`. So the planner and your totals no longer lose things on their way to your bank alt.
+- Opening the mailbox on a character reads everything waiting there (from anyone), and taking items out updates it.
+
 ## 0.16.0
 
 - **New: the "fully rested" notice.** A character away long enough fills up their rested experience (one and a half levels' worth, about 10 days at an inn or in a city, four times that outdoors) and gains no more until played. AltGlance says in chat when one of your other characters gets there, once each ("Fully rested: Bob (level 23)"), at login and every few minutes while you play.

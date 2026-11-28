@@ -1269,3 +1269,42 @@ do
     ns.db.chars["Player-R1"], ns.db.chars["Player-R2"], ns.db.chars["Player-R3"] = nil, nil, nil
 end
 
+-- 0.17.0: items in the mail count until collected.
+do
+    local recipients = ns.MailRecipients()
+    check(#recipients >= 1, "(there's another character to mail)")
+    local to = recipients[1].record
+    to.mailItems = nil
+    check(ns.CharacterByMailName(to.fullName) == recipients[1].key and ns.CharacterByMailName(to.fullName:upper() .. "-SomeRealm"),
+        "a recipient is matched by full name, with or without a realm")
+    check(not ns.NoteMailSent("Someone Else", { [2589] = 5 }), "mail to someone who isn't yours isn't counted")
+    check(ns.NoteMailSent(to.fullName, { [2589] = 20, [2770] = 4 }) and to.mailItems[2589] == 20, "a mail that went counts as in their mail")
+    ns.NoteMailSent(to.fullName, { [2589] = 5 })
+    check(to.mailItems[2589] == 25, "and a second adds up")
+    local holder
+    for _, h in ipairs(ns.ItemHolders(2589)) do if h.record == to then holder = h end end
+    check(holder and holder.mail == 25 and holder.total >= 25, "item tooltips count it")
+    to.bagItems = to.bagItems or {}
+    to.bagItems[2770] = 3
+    for _, h in ipairs(ns.ItemHolders(2770)) do if h.record == to then holder = h end end
+    check(ns.HolderText(holder) == "7 (bags 3, in the mail 4)", "and say where: " .. ns.HolderText(holder))
+    to.bagItems[2770] = nil
+
+    -- The mailbox, on the character it was sent to: what's waiting replaces the count.
+    local me = ns.db.chars[ns.CurrentKey()]
+    me.mailItems = { [2589] = 99 }
+    local INBOX = { { { 2589, 10 }, { 2589, 6 } }, { { 4306, 2 } } }
+    GetInboxNumItems = function() return #INBOX end
+    GetInboxItem = function(mail, slot)
+        local item = INBOX[mail] and INBOX[mail][slot]
+        if item then return "item", item[1], 1, item[2] end
+    end
+    Fire("MAIL_INBOX_UPDATE")
+    check(me.mailItems[2589] == 16 and me.mailItems[4306] == 2 and me.mailSeen == clock, "opening the mailbox reads what's waiting")
+    INBOX = {}
+    Fire("MAIL_INBOX_UPDATE")
+    check(next(me.mailItems) == nil, "and taking it all out leaves nothing in the mail")
+    to.mailItems = nil
+    GetInboxNumItems, GetInboxItem = nil, nil
+end
+
