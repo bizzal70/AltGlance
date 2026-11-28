@@ -51,6 +51,10 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 
 You can also remove a character with the small **x** at the end of their row; it takes two presses.
 
+## Profession cooldowns
+
+Transmutes, Mooncloth and other crafts you can make only once every day or few are tracked on every character: when you craft one, or open the profession window, AltGlance notes when it will be ready again. At login, chat says which have come ready ("Ready to craft: Transmute: Arcanite on Alyssa"); a character with one ready says so in green in the list, and their tooltip shows every cooldown and how long is left. `/alts cd` lists them all. A character's cooldowns are only known once they've crafted or opened the profession window with AltGlance installed.
+
 ## On your characters
 
 Hover over any item, in your bags, at a vendor, in a link in chat, anywhere, and its tooltip shows how many each of your characters has:

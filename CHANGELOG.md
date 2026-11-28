@@ -1,5 +1,12 @@
 # AltGlance
 
+## 0.15.0
+
+- **New: profession cooldowns across your characters.** Transmutes, Mooncloth and other crafts you can only make once every day or few: AltGlance notes when each character's will be ready again, whether you craft one or just open the profession window.
+- At login, chat says which have come ready ("Ready to craft: Transmute: Arcanite on Alyssa"), once each; it checks again every few minutes while you play. Turn this off in the Options window.
+- In the list, a character with a cooldown ready says so in green after their professions, and their tooltip lists every cooldown with how long is left.
+- `/alts cd` lists them all, soonest first.
+
 ## 0.14.0
 
 - **Controller buttons never clash with the loot window any more.** While the loot window is open, AltGlance hands back every controller button it borrowed (so A, X and B do their usual looting jobs), and borrows them again once it closes. AltGlance also stopped using A, X and Y altogether: in the profession planner the **left shoulder** adds to the plan and the **right shoulder** crafts (or records); in Options the **right shoulder** changes the chosen row. The D-pad and B work as before.

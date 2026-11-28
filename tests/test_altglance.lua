@@ -1190,3 +1190,51 @@ do
     AltGlanceDB = realDB
     ns.db = realDB
 end
+
+-- 0.15.0: profession cooldowns across characters.
+do
+    local function Run() local list = timers; timers = {}; for _, fn in ipairs(list) do fn() end end
+    local key = ns.CurrentKey()
+    check(key and ns.db.chars[key], "(the playing character is recorded)")
+    -- Crafting Mooncloth: its spell's cooldown is read a moment later.
+    local COOLDOWNS = { [18560] = { startTime = NOW, duration = 4 * 86400 } }
+    C_Spell = C_Spell or {}
+    C_Spell.GetSpellCooldown = function(id) return COOLDOWNS[id] or { startTime = 0, duration = 0 } end
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 18560)
+    Run()
+    local mine = ns.CharacterCooldowns(key)
+    check(#mine == 1 and mine[1].name == "Mooncloth" and not mine[1].ready and mine[1].text == "4 days 0 h",
+        "crafting Mooncloth notes when it's ready again: " .. tostring(mine[1] and mine[1].text))
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 133)
+    Run()
+    check(#ns.CharacterCooldowns(key) == 1, "an ordinary spell isn't taken for a profession cooldown")
+
+    -- The profession window teaches AltGlance recipes with a cooldown it didn't know.
+    C_TradeSkillUI = {
+        GetAllRecipeIDs = function() return { 1001, 1002 } end,
+        GetRecipeCooldown = function(id) if id == 1002 then return 2 * 3600 end return nil end,
+        GetRecipeInfo = function(id) return { name = id == 1002 and "Transmute: Mithril to Truesilver" or "Copper Bar" } end,
+    }
+    check(ns.ReadRecipeCooldowns() == 1 and ns.CooldownName(1002) == "Transmute: Mithril to Truesilver",
+        "opening the profession window notes recipes still cooling down")
+
+    -- The list's tooltip, and the ready marker.
+    clock = clock + 3 * 3600
+    local before = #printed
+    check(ns.AnnounceReady() == 1 and printed[#printed]:find("Ready to craft: Transmute: Mithril to Truesilver on", 1, true),
+        "once it's ready, chat says so: " .. tostring(printed[#printed]))
+    check(ns.AnnounceReady() == 0, "only once")
+    local lines = ns.CharacterCooldowns(key)
+    check(lines[1].ready and lines[1].text == "ready" and lines[2].name == "Mooncloth", "ready ones come first in a character's list")
+    SlashCmdList.ALTGLANCE("cd")
+    check(printed[#printed]:find("Mooncloth", 1, true), "/alts cd lists them all")
+
+    -- Mooncloth crafted on another character shows on theirs.
+    clock = clock + 4 * 86400
+    check(#ns.AllCooldowns() == 2 and ns.CooldownText(ns.AllCooldowns()[2].ready) == "ready", "time passing makes them ready")
+    ns.db.cooldownAlert = false
+    check(ns.AnnounceReady() == 0, "the login line can be turned off in the options")
+    ns.db.cooldownAlert = nil
+    C_TradeSkillUI = nil
+end
+

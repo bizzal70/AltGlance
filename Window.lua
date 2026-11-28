@@ -131,7 +131,14 @@ local function ProfessionText(record)
     for _, profession in ipairs(record.professions or {}) do
         parts[#parts + 1] = ("%s %d"):format(SHORT[profession.name] or profession.name, profession.level)
     end
-    return table.concat(parts, ", ")
+    local text = table.concat(parts, ", ")
+    -- A profession cooldown ready to use: said in green after the professions.
+    if ns.CharacterCooldowns then
+        for _, cooldown in ipairs(ns.CharacterCooldowns(record.key)) do
+            if cooldown.ready then return text .. "  |cff50d050(cooldown ready)|r" end
+        end
+    end
+    return text
 end
 
 -- "+45%" of a level, with "~" in front when it is an estimate.
@@ -198,6 +205,15 @@ local function RowOnEnter(row)
     for _, profession in ipairs(record.professions or {}) do
         GameTooltip:AddLine(profession.max and ("%s %d / %d"):format(profession.name, profession.level, profession.max)
             or ("%s %d"):format(profession.name, profession.level), 1, 0.82, 0)
+    end
+    if ns.CharacterCooldowns then
+        for _, cooldown in ipairs(ns.CharacterCooldowns(record.key)) do
+            if cooldown.ready then
+                GameTooltip:AddLine(cooldown.name .. ": ready", 0.31, 0.82, 0.31)
+            else
+                GameTooltip:AddLine(("%s: ready in %s"):format(cooldown.name, cooldown.text), 0.7, 0.7, 0.7)
+            end
+        end
     end
     if record.seen and not record.isCurrent then
         GameTooltip:AddLine(("Last played %s, on %s"):format(ns.Ago(record.seen), date("%Y-%m-%d", record.seen)), 0.5, 0.5, 0.5)
