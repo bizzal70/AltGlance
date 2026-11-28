@@ -315,8 +315,10 @@ ns.RecipeAge = Age
 -- Who holds what, and how many can be made
 ---------------------------------------------------------------------------
 
+-- Bags, bank, and what's waiting in their mail (theirs once collected).
 local function Holds(record, id)
     return (record.bagItems and record.bagItems[id] or 0) + (record.bankItems and record.bankItems[id] or 0)
+        + (record.mailItems and record.mailItems[id] or 0)
 end
 
 -- Whether materials can be mailed between the two: same realm and faction,

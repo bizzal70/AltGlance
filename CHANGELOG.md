@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.17.1
+
+- The profession planner now counts items in the mail too, as 0.17.0 said: materials mailed to your crafter count as theirs before they collect them.
+
 ## 0.17.0
 
 - **New: items in the mail still count.** What one of your characters mails another (with the game's Send button or AltGlance's Send materials) counts as "in the mail" on the one it went to until they collect it, in item tooltips ("7 (bags 3, in the mail 4)") and in `/alts find`. So the planner and your totals no longer lose things on their way to your bank alt.

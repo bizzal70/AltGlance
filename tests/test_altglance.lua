@@ -1288,6 +1288,7 @@ do
     to.bagItems[2770] = 3
     for _, h in ipairs(ns.ItemHolders(2770)) do if h.record == to then holder = h end end
     check(ns.HolderText(holder) == "7 (bags 3, in the mail 4)", "and say where: " .. ns.HolderText(holder))
+    check(ns.ReagentStock(recipients[1].key, 2770) == 7, "the profession planner counts it as the crafter's")
     to.bagItems[2770] = nil
 
     -- The mailbox, on the character it was sent to: what's waiting replaces the count.
