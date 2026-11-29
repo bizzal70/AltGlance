@@ -13,17 +13,17 @@ local PADDING = 12
 -- Optional columns are left out with "Fewer columns" (ns.db.compactList),
 -- so the list fits a small screen.
 local COLUMNS = {
-    { key = "faction", label = "Faction", width = 44, sort = "faction", justify = "CENTER" },
-    { key = "name", label = "Character", width = 150, sort = "name" },
+    { key = "faction", label = "Faction", short = "Side", width = 44, sort = "faction", justify = "CENTER" },
+    { key = "name", label = "Character", short = "Name", width = 150, sort = "name" },
     { key = "realmType", label = "Realm", width = 58, sort = "realmType", justify = "CENTER", optional = true },
-    { key = "bank", label = "Bank alt", width = 52, justify = "CENTER", optional = true },
-    { key = "level", label = "Level", width = 44, sort = "level", justify = "RIGHT" },
+    { key = "bank", label = "Bank alt", short = "Bank", width = 52, justify = "CENTER", optional = true },
+    { key = "level", label = "Level", short = "Lvl", width = 44, sort = "level", justify = "RIGHT" },
     { key = "money", label = "Gold", width = 112, sort = "money", justify = "RIGHT" },
-    { key = "zone", label = "Last seen in", width = 150, sort = "zone", optional = true },
-    { key = "rested", label = "Rested", width = 62, sort = "rested", justify = "RIGHT" },
-    { key = "professions", label = "Professions", width = 200 },
-    { key = "bags", label = "Bags free", width = 64, sort = "bags", justify = "RIGHT", optional = true },
-    { key = "seen", label = "Last played", width = 84, sort = "seen", justify = "RIGHT" },
+    { key = "zone", label = "Last seen in", short = "Zone", width = 150, sort = "zone", optional = true },
+    { key = "rested", label = "Rested", short = "Rest", width = 62, sort = "rested", justify = "RIGHT" },
+    { key = "professions", label = "Professions", short = "Profs", width = 200 },
+    { key = "bags", label = "Bags free", short = "Bags", width = 64, sort = "bags", justify = "RIGHT", optional = true },
+    { key = "seen", label = "Last played", short = "Played", width = 84, sort = "seen", justify = "RIGHT" },
 }
 local COLUMN_GAP = 10
 local REMOVE_WIDTH = 22
@@ -417,6 +417,9 @@ local function Refresh()
             arrow = ns.db.sortDescending and " v" or " ^"
         end
         heading.label:SetText(column.label .. arrow)
+        -- Too wide for its column (big text, a handheld): the short name.
+        local width = tonumber((heading.label:GetStringWidth())) or 0
+        if column.short and width > column.width - 2 then heading.label:SetText(column.short .. arrow) end
     end
 
     -- No one yet, or only the character being played: say how the others
@@ -556,6 +559,15 @@ local function CreateWindow()
             hover:SetColorTexture(1, 1, 1, 0.08)
             heading:SetScript("OnClick", function() SortBy(column.sort) end)
         end
+        -- The full name, and what a click does.
+        heading:EnableMouse(true)
+        heading:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(column.label, 1, 1, 1)
+            if column.sort then GameTooltip:AddLine("Click to sort by this; again to reverse.", 0.8, 0.8, 0.8) end
+            GameTooltip:Show()
+        end)
+        heading:SetScript("OnLeave", function() GameTooltip:Hide() end)
         headings[#headings + 1] = heading
     end
     Layout()

@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.20.0
+
+- **Send materials keeps what you craft with:** materials this character's own professions use stay in your bags instead of going to your bank alt, and the panel says so ("Kept for your Blacksmithing: Copper Bar x16"). With JunkMate 0.44.0 installed, AltGlance uses JunkMate's answer (it also knows what levels a profession and recipes still to learn); without it, the recipes AltGlance has recorded for this character.
+- **Easier to read on a handheld:** column headings switch to short names when the full ones don't fit ("Side", "Bank", "Bags", "Played"); hover any heading for its full name. Quest and crafting notes read "Crisp Spider Meat x5", so the count never wraps onto a line of its own.
+
 ## 0.19.0
 
 - **Found a bug? Copy it:** when AltGlance hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/alts errors` lists them, `/alts errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/alts errors clear` empties the log. The game's own error handling is unchanged.

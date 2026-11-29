@@ -350,7 +350,23 @@ local hasLinen = false
 for _, m in ipairs(materials) do if m.id == 2589 then hasLinen = true end end
 check(#materials == 13 and not hasLinen and kept["Linen Cloth"] == 10, "cloth a quest in the log asks for is kept, not mailed")
 ns.RefreshMailPanel()
-check(panel.questNote.__text == "Kept for quests: Linen Cloth 10", "and the panel says what was kept: " .. tostring(panel.questNote.__text))
+check(panel.questNote.__text == "Kept for quests: Linen Cloth x10", "and the panel says what was kept: " .. tostring(panel.questNote.__text))
+do
+    -- What this character's own professions use (JunkMate says) isn't mailed away.
+    local ownID = materials[1].id
+    JunkMate_OwnUse = function(id) if id == ownID then return "Blacksmithing" end end
+    local again, _, _, _, forCrafts = ns.MaterialsToSend()
+    local stillSent = false
+    for _, m in ipairs(again) do if m.id == ownID then stillSent = true end end
+    local keptName = next(forCrafts)
+    check(not stillSent and keptName and forCrafts[keptName].profession == "Blacksmithing",
+        "materials this character's own profession uses stay in the bags")
+    ns.RefreshMailPanel()
+    check(panel.questNote.__text:find("Kept for your Blacksmithing: ", 1, true) and panel.questNote.__text:find("Kept for quests: Linen Cloth x10", 1, true),
+        "and the panel says so, under the quest line: " .. tostring(panel.questNote.__text))
+    JunkMate_OwnUse = nil
+    ns.RefreshMailPanel()
+end
 do
     -- Chat says what was kept and why, and any quest goal it could not read.
     local realObjectives = C_QuestLog.GetQuestObjectives

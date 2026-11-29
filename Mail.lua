@@ -361,18 +361,39 @@ function ns.QuestNeeds()
     return needs, unread
 end
 
+-- Which of this character's own professions uses an item, or nil: JunkMate's
+-- answer when it's installed (it knows levelling and every recipe it has
+-- read), else the recipes AltGlance has recorded for this character.
+function ns.OwnUse(id)
+    if type(JunkMate_OwnUse) == "function" then
+        local ok, profession = pcall(JunkMate_OwnUse, id)
+        if ok then return type(profession) == "string" and profession or nil end
+    end
+    local book = ns.db.recipes and ns.db.recipes[ns.CurrentKey() or ""]
+    for profession, entry in pairs(type(book) == "table" and book or {}) do
+        for _, recipe in ipairs(type(entry) == "table" and type(entry.list) == "table" and entry.list or {}) do
+            for _, reagent in ipairs(type(recipe.reagents) == "table" and recipe.reagents or {}) do
+                if reagent.id == id then return profession end
+            end
+        end
+    end
+    return nil
+end
+
 -- The stacks in your bags of the kinds turned on: { bag, slot, itemID, count }.
 -- Stacks a quest in your log still needs are kept back, enough of them to
 -- cover what it asks for; the second result says what was kept, by name,
--- the third what the quests ask for, the fourth the goals not understood.
+-- the third what the quests ask for, the fourth the goals not understood,
+-- the fifth what was kept for this character's own professions: name ->
+-- { count, profession }.
 function ns.MaterialsToSend()
     Settings()
     local wanted = {}
     for _, kind in ipairs(ns.MAIL_KINDS) do
         if ns.db.mailKinds[kind.key] then wanted[#wanted + 1] = kind.match end
     end
-    local list, kept = {}, {}
-    if not (C_Item and C_Item.GetItemInfoInstant) then return list, kept, {}, {} end
+    local list, kept, forCrafts = {}, {}, {}
+    if not (C_Item and C_Item.GetItemInfoInstant) then return list, kept, {}, {}, forCrafts end
     local okNeeds, needs, unread = pcall(ns.QuestNeeds)
     if not okNeeds or type(needs) ~= "table" then needs = {} end
     if not okNeeds or type(unread) ~= "table" then unread = {} end
@@ -389,8 +410,13 @@ function ns.MaterialsToSend()
                     for _, match in ipairs(wanted) do
                         if match(classID, subclassID, info.quality, id, name) then
                             local count = info.stackCount or 1
+                            local okUse, ownUse = pcall(ns.OwnUse, id)
                             if name and needs[name] and (kept[name] or 0) < needs[name] then
                                 kept[name] = (kept[name] or 0) + count
+                            elseif okUse and ownUse then
+                                local key = name or ("item " .. id)
+                                forCrafts[key] = forCrafts[key] or { count = 0, profession = ownUse }
+                                forCrafts[key].count = forCrafts[key].count + count
                             else
                                 list[#list + 1] = { bag = bag, slot = slot, id = id, count = count }
                             end
@@ -401,7 +427,7 @@ function ns.MaterialsToSend()
             end
         end
     end
-    return list, kept, needs, unread
+    return list, kept, needs, unread, forCrafts
 end
 
 -- Says in chat what was kept back for quests and why, and any quest goal
@@ -648,14 +674,28 @@ function ns.RefreshMailPanel()
         toggle.state:SetTextColor(on and 0.4 or 0.5, on and 0.9 or 0.5, on and 0.4 or 0.5)
     end
 
-    local materials, kept = ns.MaterialsToSend()
+    local materials, kept, _, _, forCrafts = ns.MaterialsToSend()
     local stacks = #materials
     local own = AttachedCount()
     local names = {}
-    for name, count in pairs(kept) do names[#names + 1] = ("%s %d"):format(name, count) end
+    for name, count in pairs(kept) do names[#names + 1] = ("%s x%d"):format(name, count) end
     table.sort(names)
+    local notes = {}
+    if #names > 0 then notes[#notes + 1] = "Kept for quests: " .. table.concat(names, ", ") end
+    local byProfession = {}
+    for name, entry in pairs(forCrafts or {}) do
+        byProfession[entry.profession] = byProfession[entry.profession] or {}
+        table.insert(byProfession[entry.profession], ("%s x%d"):format(name, entry.count))
+    end
+    local professions = {}
+    for profession in pairs(byProfession) do professions[#professions + 1] = profession end
+    table.sort(professions)
+    for _, profession in ipairs(professions) do
+        table.sort(byProfession[profession])
+        notes[#notes + 1] = ("Kept for your %s: %s"):format(profession, table.concat(byProfession[profession], ", "))
+    end
     if target then
-        panel.questNote:SetText(#names > 0 and ("Kept for quests: " .. table.concat(names, ", ")) or "")
+        panel.questNote:SetText(table.concat(notes, "\n"))
     else
         -- Nobody offered: say why, where the quest note goes.
         local ok, reason = pcall(ns.MailNobodyReason)
