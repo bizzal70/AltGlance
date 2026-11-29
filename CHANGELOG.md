@@ -1,5 +1,18 @@
 # AltGlance
 
+## 0.18.0
+
+A check-up of how AltGlance works with JunkMate and AuctionMate.
+
+- **This realm and faction first:** item tooltips and `/alts find` list your characters on this realm and faction (they're the ones who can mail it); what characters elsewhere hold is one grey line, "+12 on your other realms or the other faction", instead of being added into the total. The list's faction totals are this realm's ("Alliance here 3: 12g").
+- **Forgetting is complete:** `/alts forget` also drops that character's recipes, bank-alt choice and plan, and JunkMate 0.40.0 forgets them too, so it stops suggesting mail to a character you've deleted. Played again, they come back as usual.
+- **Bank alt tick box keeps the rules:** ticking the character you're playing, or one on another realm or faction, now says why it can't be the bank alt instead of ticking a box that does nothing (the same as `/alts bank`).
+- **The planner says why materials can't be sent:** "+8 on other realms", "+8 on the other faction" or "+8 waiting on the crafter's full name", instead of calling all of them the other faction.
+- **Fits a handheld by itself:** the first time the list is wider than your screen, Fewer columns turns on (and says so); your own choice in Options or `/alts compact` is kept from then on.
+- **Lighter while crafting:** recipes are read when the profession window opens and at most every 5 seconds while you craft a batch, not after every craft.
+- Professions now record their skill line, so JunkMate tells gathering professions apart in any language.
+- The README now covers mail counts and `/alts cd`; `/alts find` help mentions mail.
+
 ## 0.17.3
 
 - On a French game client, items a quest asks for ("Tissu de lin : 4/6") are now recognised and kept in your bags when you send materials; the space French puts before the colon used to get in the way.

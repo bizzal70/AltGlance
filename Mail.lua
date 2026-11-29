@@ -183,6 +183,16 @@ function ns.ToggleBankAlt(key)
         ns.db.bankAlt[group] = nil
         ns.Print(ns.DisplayName(record) .. " is no longer your bank alt.")
     else
+        local me = ns.CurrentKey()
+        if key == me then
+            ns.Print("That is the character you are playing; choose the one you send things to.")
+            return
+        end
+        local mine = me and ns.db.chars[me]
+        if mine and (not ns.SameRealm(me, mine, key, record) or mine.faction ~= record.faction) then
+            ns.Print(ns.DisplayName(record) .. " is on another realm or faction, so they can't be mailed from here. Choose them while playing a character on their side.")
+            return
+        end
         ns.db.bankAlt[group] = key
         if ns.CurrentKey() ~= key then ns.db.mailTo[ns.CurrentKey() or ""] = key end
         if record.fullName then

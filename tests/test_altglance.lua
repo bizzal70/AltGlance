@@ -172,10 +172,12 @@ ME.items[-1][1] = nil; Fire("BAG_UPDATE_DELAYED")
 check(aaron.bankItems[2589] == 2, "once closed, the bank is remembered as it was")
 -- Hovering over Linen Cloth
 local text = Hover(2589)
-check(text:find("On your characters:", 1, true) and text:find("Mirabel = 26", 1, true) and text:find("Tolan = 5", 1, true)
-    and text:find("Aaron = 2 (bank)", 1, true) and text:find("Total = 33", 1, true), "the item tooltip lists each character's count and the total: " .. text)
-check(text:find("Mirabel") < text:find("Tolan") and text:find("Tolan") < text:find("Aaron"), "most first")
-check(text:find("PlusManz%-Horde") and text:find("PlusManz%-Alliance"), "with each character's faction crest")
+check(text:find("On your characters here:", 1, true) and text:find("Mirabel = 26", 1, true) and not text:find("Tolan", 1, true)
+    and text:find("Aaron = 2 (bank)", 1, true) and text:find("Total = 28", 1, true),
+    "the item tooltip lists each character on this realm and faction, and their total: " .. text)
+check(text:find("+5 on your other realms or the other faction", 1, true), "what the other faction holds is one line, not in the total")
+check(text:find("Mirabel") < text:find("Aaron"), "most first")
+check(text:find("PlusManz%-Alliance"), "with each character's faction crest")
 ME.items[0] = { { 765, 1 } }; Fire("BAG_UPDATE_DELAYED")
 check(Hover(765):find("Aaron = 4 (bags 1, bank 3)", 1, true), "bags and bank are told apart")
 check(not Hover(765):find("Total", 1, true), "one character: no total line")
@@ -190,8 +192,8 @@ local found = ns.FindItems("ore")
 check(#found == 2 and found[1].name == "Copper Ore" and found[2].name == "Tin Ore", "/alts find matches part of a name, ignoring case")
 printed = {}
 SlashCmdList.ALTGLANCE("find LINEN")
-check(#printed == 1 and printed[1]:find("Linen Cloth", 1, true) and printed[1]:find("Mirabel 26, Tolan 5, Aaron 2 (bank)", 1, true),
-    "/alts find prints who holds it: " .. tostring(printed[1]))
+check(#printed == 1 and printed[1]:find("Linen Cloth", 1, true) and printed[1]:find("Mirabel 26, Aaron 2 (bank), +5 on other realms or the other faction", 1, true),
+    "/alts find prints who holds it here, and what the other faction has: " .. tostring(printed[1]))
 printed = {}
 SlashCmdList.ALTGLANCE("find dragonscale")
 check(#printed == 1 and printed[1]:find("None of your characters", 1, true), "and says so when nobody has it")
@@ -241,8 +243,8 @@ for _, f in ipairs(Frames()) do
     local text = rawget(f, "__text")
     if text and text:find("Total:", 1, true) then footer = text end
 end
-check(footer and footer:find("Horde 1: 5s", 1, true) and footer:find("Alliance 2: 103g", 1, true),
-    "the footer shows each faction's characters and gold, which cannot cross factions: " .. tostring(footer))
+check(footer and footer:find("Horde here 1: 5s", 1, true) and footer:find("Alliance here 2: 103g", 1, true),
+    "the footer shows each faction's characters and gold on this realm, which cannot cross realms or factions: " .. tostring(footer))
 
 -- Send materials at the mailbox, and the bank alt. Aaron (Alliance) is
 -- being played; Mirabel is Alliance on the same realm, Tolan is Horde.
@@ -611,8 +613,19 @@ row.remove.__scripts.OnEnter(row.remove)
 SlashCmdList.ALTGLANCE("forget aar")
 check(ns.db.chars["Player-3"] ~= nil, "/alts forget will not remove the character being played")
 SlashCmdList.ALTGLANCE("forget nobody")
+ns.db.recipes = ns.db.recipes or {}
+ns.db.recipes["Player-1"] = { Tailoring = { list = {} } }
+ns.db.bankAlt = ns.db.bankAlt or {}
+ns.db.bankAlt["test"] = "Player-1"
+-- The bank-alt tick box keeps the /alts bank rules: not the character being played.
+printed = {}
+ns.ToggleBankAlt("Player-3")
+check(not ns.IsBankAlt("Player-3") and printed[#printed]:find("character you are playing", 1, true),
+    "the bank-alt tick box won't make the character being played the bank alt, and says why")
 SlashCmdList.ALTGLANCE("forget mira")
 check(ns.db.chars["Player-1"] == nil and #ns.Characters() == 1, "/alts forget removes a character by the start of their name")
+check(ns.db.recipes["Player-1"] == nil and ns.db.bankAlt["test"] == nil and ns.db.forgotten["Player-1"] == clock,
+    "and their recipes and bank-alt choice, noting it for JunkMate")
 
 -- the minimap button
 check(AltGlanceMinimapButton.__shown, "the minimap button shows by default")

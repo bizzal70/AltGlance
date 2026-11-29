@@ -139,12 +139,12 @@ end
 -- mail (sent to them and not collected yet), total }.
 function ns.ItemHolders(itemID)
     local holders = {}
-    for _, record in pairs(ns.db.chars) do
+    for key, record in pairs(ns.db.chars) do
         local bags = record.bagItems and record.bagItems[itemID] or 0
         local bank = record.bankItems and record.bankItems[itemID] or 0
         local mail = record.mailItems and record.mailItems[itemID] or 0
         if bags + bank + mail > 0 then
-            holders[#holders + 1] = { record = record, bags = bags, bank = bank, mail = mail, total = bags + bank + mail }
+            holders[#holders + 1] = { key = key, record = record, bags = bags, bank = bank, mail = mail, total = bags + bank + mail }
         end
     end
     table.sort(holders, function(a, b)
@@ -196,13 +196,32 @@ local function NameWithCrest(record)
     return name
 end
 
+-- The holders on this realm and faction, and how many more of it your
+-- characters elsewhere hold (they can't be mailed it from here).
+function ns.HoldersHere(holders)
+    local here, elsewhere = {}, 0
+    for _, holder in ipairs(holders) do
+        if ns.OnMySide(holder.key or holder.record.key, holder.record) then
+            here[#here + 1] = holder
+        else
+            elsewhere = elsewhere + holder.total
+        end
+    end
+    return here, elsewhere
+end
+
 -- The lines added under an item's tooltip.
 function ns.AddItemLines(tooltip, itemID)
     if not ns.db or not ns.db.itemTooltip then return end
     if not Usable(itemID) or type(itemID) ~= "number" then return end
-    local holders = ns.ItemHolders(itemID)
-    if #holders == 0 then return end
-    tooltip:AddLine("On your characters:", 0.85, 0.63, 0.40)
+    local holders, elsewhere = ns.HoldersHere(ns.ItemHolders(itemID))
+    if #holders == 0 and elsewhere == 0 then return end
+    if #holders == 0 then
+        tooltip:AddLine(("Your characters on other realms or the other faction have %d."):format(elsewhere), 0.6, 0.6, 0.6)
+        tooltip:Show()
+        return
+    end
+    tooltip:AddLine("On your characters here:", 0.85, 0.63, 0.40)
     local total = 0
     for _, holder in ipairs(holders) do
         local r, g, b = ClassColour(holder.record.classFile)
@@ -211,6 +230,9 @@ function ns.AddItemLines(tooltip, itemID)
     end
     if #holders > 1 then
         tooltip:AddDoubleLine("Total", tostring(total), 0.85, 0.63, 0.40, 1, 1, 1)
+    end
+    if elsewhere > 0 then
+        tooltip:AddLine(("+%d on your other realms or the other faction"):format(elsewhere), 0.6, 0.6, 0.6)
     end
     tooltip:Show()
 end
@@ -285,9 +307,13 @@ function ns.PrintFind(text)
             ns.Print(("...and %d more. Type more of the name to narrow it down."):format(#found - MAX_FOUND))
             break
         end
+        local here, elsewhere = ns.HoldersHere(item.holders)
         local parts = {}
-        for _, holder in ipairs(item.holders) do
+        for _, holder in ipairs(here) do
             parts[#parts + 1] = ns.DisplayName(holder.record) .. " " .. ns.HolderText(holder)
+        end
+        if elsewhere > 0 then
+            parts[#parts + 1] = (#here > 0 and "+%d on other realms or the other faction" or "only on other realms or the other faction (%d)"):format(elsewhere)
         end
         ns.Print(item.link .. ": " .. table.concat(parts, ", "))
     end

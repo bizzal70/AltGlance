@@ -83,7 +83,7 @@ local ROWS = {
       toggle = function() ns.db.restedAlert = not (ns.db.restedAlert ~= false) end },
     { text = "Fewer columns in the list, for small screens",
       get = function() return ns.db.compactList end,
-      toggle = function() ns.db.compactList = not ns.db.compactList end },
+      toggle = function() ns.db.compactList = not ns.db.compactList; ns.db.compactChosen = true end },
     { text = "Put the AltGlance windows back in the middle",
       action = function()
           ns.ResetWindowPositions()

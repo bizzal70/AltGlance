@@ -444,9 +444,10 @@ local function ReadProfessions()
     for slot = 1, 5 do
         local index = (select(slot, GetProfessions()))
         if Usable(index) then
-            local name, _, level, maxLevel = GetProfessionInfo(index)
+            local name, _, level, maxLevel, _, _, line = GetProfessionInfo(index)
             if Usable(name) and Usable(level) then
-                professions[#professions + 1] = { name = name, level = level, max = Usable(maxLevel) and maxLevel or nil }
+                professions[#professions + 1] = { name = name, level = level, max = Usable(maxLevel) and maxLevel or nil,
+                    line = Usable(line) and type(line) == "number" and line or nil }
             end
         end
     end
@@ -628,7 +629,29 @@ function ns.Forget(key)
     local record = ns.db.chars[key]
     if not record then return end
     ns.db.chars[key] = nil
+    -- Everything else kept about them, and a note JunkMate reads to forget
+    -- them too (unless they're played again).
+    if type(ns.db.recipes) == "table" then ns.db.recipes[key] = nil end
+    for group, alt in pairs(type(ns.db.bankAlt) == "table" and ns.db.bankAlt or {}) do
+        if alt == key then ns.db.bankAlt[group] = nil end
+    end
+    for from, to in pairs(type(ns.db.mailTo) == "table" and ns.db.mailTo or {}) do
+        if to == key or from == key then ns.db.mailTo[from] = nil end
+    end
+    if type(ns.db.plan) == "table" and ns.db.plan.to == key then ns.db.plan = nil end
+    ns.db.forgotten = type(ns.db.forgotten) == "table" and ns.db.forgotten or {}
+    ns.db.forgotten[key] = time()
     return ns.DisplayName(record)
+end
+
+-- Whether a character is on the side of the one being played: the same
+-- realm and faction (nothing crosses realms or factions in Forever).
+function ns.OnMySide(key, record)
+    local me = ns.CurrentKey()
+    local mine = me and ns.db.chars[me]
+    if not (mine and record) then return true end
+    if key == me then return true end
+    return ns.SameRealm(me, mine, key, record) and record.faction ~= nil and record.faction == mine.faction
 end
 
 -- Finds a record by the start of its name, ignoring case.
@@ -712,7 +735,7 @@ SlashCmdList.ALTGLANCE = function(msg)
         end
     else
         ns.Print("/alts - open the list of your characters")
-        ns.Print("/alts find <item> - which of your characters has an item, in bags or bank")
+        ns.Print("/alts find <item> - which of your characters here has an item, in bags, bank or mail")
         ns.Print("/alts prof - the profession planner: what you can make, and who holds the materials")
         ns.Print("/alts cd - profession cooldowns (transmutes, Mooncloth...) on all your characters")
         ns.Print("/alts options - the Options window")
@@ -728,6 +751,7 @@ end
 -- Fewer columns in the list (for a small screen), on or off.
 function ns.SetCompactList(on)
     ns.db.compactList = on and true or false
+    ns.db.compactChosen = true
     ns.Print(ns.db.compactList and "The list shows fewer columns, to fit a small screen."
         or "The list shows every column again.")
     if ns.RefreshWindow then ns.RefreshWindow() end

@@ -22,7 +22,7 @@ AltGlance keeps a line on every character on your account and shows them all in 
 | Bags free | Free slots out of total |
 | Last played | How long since you last played them |
 
-On a small screen (a handheld's, say), turn on **Fewer columns** in Options (or type `/alts compact`): the list leaves out **Realm**, **Bank alt**, **Last seen in** and **Bags free**, and keeps the rest.
+On a small screen (a handheld's, say), **Fewer columns** turns itself on the first time the list wouldn't fit (switch it in Options or with `/alts compact`): the list leaves out **Realm**, **Bank alt**, **Last seen in** and **Bags free**, and keeps the rest.
 
 Click a column heading to sort by it; click again to reverse. Sorting by **Faction** puts all your Alliance characters together and all your Horde ones together, highest level first within each. Hover a row for more detail.
 
@@ -39,7 +39,8 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 | Command | What it does |
 |---|---|
 | `/alts` | Open the list |
-| `/alts find <item>` | Which of your characters has an item, in bags or bank: `/alts find linen` |
+| `/alts find <item>` | Which of your characters on this realm and faction has an item, in bags, bank or mail: `/alts find linen` |
+| `/alts cd` | Profession cooldowns (transmutes, Mooncloth...) on all your characters |
 | `/alts prof` | The profession planner (also the **Professions** button in the list, or right-click the minimap button) |
 | `/alts options` | The Options window (also the **Options** button in the list) |
 | `/alts tooltip` | Item tooltips showing each character's count, on or off |
@@ -77,7 +78,8 @@ Each character is shown with their faction's crest, in their class colour, most 
 
 - **Bags** are counted whenever they change while you play a character.
 - **The bank** can only be read while it is open, so each character's bank is counted the first time they open it with AltGlance 0.5.0 or later, and kept up to date each time after.
-- Mail and items you are wearing are not counted.
+- **Mail** sent to a character and not collected yet counts as theirs ("in the mail 4"). Items you are wearing are not counted.
+- Tooltips and `/alts find` list your characters on this realm and faction, since nothing crosses realms or factions in Forever; what your others hold is one grey line ("+12 on your other realms or the other faction").
 
 ## Profession planner
 

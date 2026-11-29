@@ -305,7 +305,7 @@ local function CreateRow(index)
                 local record = row.record
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:AddLine("Bank alt", 1, 1, 1)
-                GameTooltip:AddLine(("The character whose name the mailbox fills in, for %s on this realm. Click to %s."):format(
+                GameTooltip:AddLine(("The character whose name the mailbox fills in, for %s on their realm. Click to %s."):format(
                     record and record.faction or "their faction",
                     record and ns.IsBankAlt(record.key) and "clear it" or "make " .. (record and ns.DisplayName(record) or "them") .. " the bank alt"),
                     0.8, 0.8, 0.8, true)
@@ -427,8 +427,11 @@ local function Refresh()
     -- Gold cannot cross between the factions, so each one's total is shown
     -- as well, behind its crest.
     local count, gold = {}, {}
+    local me = ns.CurrentKey()
+    local mine = me and ns.db.chars[me]
     for _, record in ipairs(list) do
         local key = FACTIONS[record.faction or ""] and record.faction or nil
+        if key and mine and not ns.SameRealm(me, mine, record.key, record) then key = nil end
         if key then
             count[key] = (count[key] or 0) + 1
             gold[key] = (gold[key] or 0) + (record.money or 0)
@@ -437,7 +440,7 @@ local function Refresh()
     local text = ("%d character%s      Total: %s"):format(#list, #list == 1 and "" or "s", MoneyText(total))
     for _, key in ipairs({ "Horde", "Alliance" }) do
         if count[key] then
-            text = text .. ("      |T%s:0|t %s %d: %s"):format(FACTIONS[key].icon, key, count[key], MoneyText(gold[key]))
+            text = text .. ("      |T%s:0|t %s here %d: %s"):format(FACTIONS[key].icon, key, count[key], MoneyText(gold[key]))
         end
     end
     footerLabel:SetText(text)
@@ -456,6 +459,13 @@ local function SortBy(key)
 end
 
 local function CreateWindow()
+    if not ns.db.compactChosen and not ns.db.compactList then
+        local screen = UIParent.GetWidth and UIParent:GetWidth()
+        if type(screen) == "number" and screen > 400 and Width() > screen - 40 then
+            ns.db.compactList = true
+            ns.Print("Fewer columns are on, to fit your screen. /alts compact shows every column.")
+        end
+    end
     window = CreateFrame("Frame", addonName .. "Window", UIParent)
     window:SetSize(Width(), HEIGHT)
     window:SetPoint("CENTER")

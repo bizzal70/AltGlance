@@ -339,7 +339,13 @@ function ns.ReagentStock(crafterKey, id)
             local count = Holds(record, id)
             if count > 0 then
                 local mailable = crafter ~= nil and CanSupply(crafterKey, crafter, key, record)
-                others[#others + 1] = { key = key, record = record, count = count, mailable = mailable }
+                local why
+                if not mailable and crafter then
+                    if not ns.SameRealm(crafterKey, crafter, key, record) then why = "realm"
+                    elseif record.faction ~= crafter.faction then why = "faction"
+                    else why = "name" end
+                end
+                others[#others + 1] = { key = key, record = record, count = count, mailable = mailable, why = why }
                 if mailable then fromAlts = fromAlts + count end
             end
         end
@@ -635,10 +641,11 @@ end
 
 -- "Alts: Bizzall 8, Shannizz 8   +16 on the other faction"
 local function OthersText(others)
-    local parts, more, elsewhere = {}, 0, 0
+    local parts, more, elsewhere = {}, 0, { realm = 0, faction = 0, name = 0 }
     for _, other in ipairs(others) do
         if not other.mailable then
-            elsewhere = elsewhere + other.count
+            local why = other.why or "faction"
+            elsewhere[why] = elsewhere[why] + other.count
         elseif #parts < 3 then
             parts[#parts + 1] = ("%s %d"):format(other.record.name or ns.DisplayName(other.record), other.count)
         else
@@ -650,8 +657,11 @@ local function OthersText(others)
         text = "Alts: " .. table.concat(parts, ", ")
         if more > 0 then text = text .. (", others %d"):format(more) end
     end
-    if elsewhere > 0 then
-        text = text .. (text ~= "" and "   " or "") .. ("+%d on the other faction"):format(elsewhere)
+    for _, entry in ipairs({ { "faction", "+%d on the other faction" }, { "realm", "+%d on other realms" },
+            { "name", "+%d waiting on the crafter's full name (log in on them once)" } }) do
+        if elsewhere[entry[1]] > 0 then
+            text = text .. (text ~= "" and "   " or "") .. entry[2]:format(elsewhere[entry[1]])
+        end
     end
     return text
 end
@@ -1273,15 +1283,20 @@ end
 -- Events
 ---------------------------------------------------------------------------
 
-local pending = false
-local function ReadSoon()
+local pending, lastRead = false, nil
+local READ_GAP = 5
+local function ReadSoon(now)
     if pending then return end
     pending = true
     local function Run()
         pending = false
+        lastRead = GetTime and GetTime() or time()
         pcall(ns.ReadRecipes)
     end
-    if C_Timer and C_Timer.After then C_Timer.After(0.5, Run) else Run() end
+    local clock = GetTime and GetTime() or time()
+    local wait = 0.5
+    if not now and lastRead and clock - lastRead < READ_GAP then wait = READ_GAP - (clock - lastRead) end
+    if C_Timer and C_Timer.After then C_Timer.After(wait, Run) else Run() end
 end
 
 local frame = CreateFrame("Frame")
@@ -1307,6 +1322,6 @@ frame:SetScript("OnEvent", function(self, event)
         if window and window:IsShown() then pcall(Refresh) end
     else
         if recording then recording.shown = true end
-        ReadSoon()
+        ReadSoon(event == "TRADE_SKILL_SHOW" or event == "NEW_RECIPE_LEARNED" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED")
     end
 end)
