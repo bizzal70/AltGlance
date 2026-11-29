@@ -2,12 +2,13 @@
 ## Title: AltGlance
 ## Notes: All your characters at a glance: level, gold, where they are, rested experience, professions and bag space, which character holds an item, a profession planner, and mails materials to your bank alt. Type /alts.
 ## Author: bizzal70
-## Version: 0.18.0
+## Version: 0.19.0
 ## X-Curse-Project-ID: 1792308
 ## SavedVariables: AltGlanceDB
 ## IconTexture: Interface\Icons\INV_Misc_GroupLooking
 ## AddonCompartmentFunc: AltGlance_OnAddonCompartmentClick
 
+ErrorLog.lua
 Core.lua
 Window.lua
 Items.lua

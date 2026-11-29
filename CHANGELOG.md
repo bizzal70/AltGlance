@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.19.0
+
+- **Found a bug? Copy it:** when AltGlance hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/alts errors` lists them, `/alts errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/alts errors clear` empties the log. The game's own error handling is unchanged.
+
 ## 0.18.0
 
 A check-up of how AltGlance works with JunkMate and AuctionMate.

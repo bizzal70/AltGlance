@@ -131,6 +131,10 @@ AltGlance never uses **A**, **X** or **Y**, so they always do their usual jobs. 
 
 AltGlance works on game clients in any language, with one exception: the **Fishing catch** kind in Send materials recognises fish by their English names. On other languages, fish the game files as trade goods are sent under **Other trade goods** instead, and any other fish stay in your bags.
 
+## Found a bug?
+
+If something goes wrong, AltGlance notes the Lua error and says so in chat once. Type `/alts errors` to see what it noted, or `/alts errors copy` to open it ready to copy (Ctrl+C), then paste it into a comment on the addon's CurseForge page or an [issue on GitHub](https://github.com/bizzal70/AltGlance/issues). Read it first: it can name items or characters. `/alts errors clear` empties the log.
+
 ## More from this author
 
 Other small addons for World of Warcraft: Forever, all free:
