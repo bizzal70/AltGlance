@@ -597,6 +597,25 @@ local function Outline(frame, alpha)
     end
 end
 
+-- The note under the summary (what was kept for quests and crafts) can
+-- wrap to several lines: the Send button and the panel's bottom edge move
+-- down to make room for it, instead of the note running under them.
+function ns.FitMailNote()
+    if not (panel and panel.questNote and panel.send and panel.noteTop) then return end
+    local text = panel.questNote:GetText() or ""
+    local height = 0
+    if text ~= "" then
+        local ok, measured = pcall(panel.questNote.GetStringHeight, panel.questNote)
+        height = math.max(12, math.ceil(ok and tonumber(measured) or 12))
+    end
+    local y = panel.noteTop - height - 10
+    panel.send:ClearAllPoints()
+    panel.send:SetPoint("TOPLEFT", PAD, y)
+    panel.sendTop = y
+    panel:SetSize(WIDTH, -(y - 34 - PAD))
+    return height
+end
+
 local function Label(parent, font, justify)
     local label = parent:CreateFontString(nil, "OVERLAY", font or ns.Font("GameFontHighlight"))
     label:SetJustifyH(justify or "LEFT")
@@ -701,6 +720,7 @@ function ns.RefreshMailPanel()
         local ok, reason = ns.Try("MailNobodyReason", ns.MailNobodyReason)
         panel.questNote:SetText(ok and reason or "")
     end
+    ns.FitMailNote()
     local mails = math.ceil(stacks / PER_MAIL)
     if sending then
         panel.summary:SetText("Sending...")
@@ -870,16 +890,13 @@ local function CreatePanel()
     panel.questNote:SetPoint("TOPLEFT", PAD, y)
     panel.questNote:SetPoint("TOPRIGHT", -PAD, y)
     panel.questNote:SetWordWrap(true)
-    y = y - 26
+    panel.noteTop = y
     panel.send = Button(panel, INNER, 34, "Send", function()
         if not sending then ns.SendNextMail() end
         ns.RefreshMailPanel()
     end)
     panel.send.label:SetFontObject(ns.Font("GameFontNormalLarge"))
-    panel.send:SetPoint("TOPLEFT", PAD, y)
-    y = y - 34 - PAD
-
-    panel:SetSize(WIDTH, -y)
+    ns.FitMailNote()
     ns.mailPanel = panel
 end
 

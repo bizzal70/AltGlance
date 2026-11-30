@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.20.2
+
+- **Send materials panel fits its note:** when the list of what's kept for quests and your professions wraps to several lines, the Send button and the panel's bottom edge now move down to make room, instead of the note running under the button and out of the panel.
+
 ## 0.20.1
 
 - **Every failure goes in the error log:** when a part of AltGlance runs into trouble and carries on (the ones it used to catch quietly), that's now noted in the error log too, with which part it was, as well as Lua errors. `/alts errors` shows them; with your saved data shared, they can be read from either device.

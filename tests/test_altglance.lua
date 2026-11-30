@@ -364,6 +364,13 @@ do
     ns.RefreshMailPanel()
     check(panel.questNote.__text:find("Kept for your Blacksmithing: ", 1, true) and panel.questNote.__text:find("Kept for quests: Linen Cloth x10", 1, true),
         "and the panel says so, under the quest line: " .. tostring(panel.questNote.__text))
+    -- A note that wraps to several lines pushes Send (and the panel's edge) down.
+    local shortTop = panel.sendTop
+    panel.questNote.GetStringHeight = function() return 64 end
+    ns.RefreshMailPanel()
+    check(panel.sendTop == panel.noteTop - 64 - 10 and panel.sendTop < shortTop,
+        "a long note moves the Send button below it: " .. tostring(panel.sendTop))
+    panel.questNote.GetStringHeight = nil
     JunkMate_OwnUse = nil
     ns.RefreshMailPanel()
 end
