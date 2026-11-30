@@ -612,7 +612,17 @@ function ns.FitMailNote()
     panel.send:ClearAllPoints()
     panel.send:SetPoint("TOPLEFT", PAD, y)
     panel.sendTop = y
-    panel:SetSize(WIDTH, -(y - 34 - PAD))
+    local total = -(y - 34 - PAD)
+    if total ~= panel.fittedHeight then
+        panel.fittedHeight = total
+        panel:SetSize(WIDTH, total)
+        -- Still on the screen at its new height (a handheld's is short):
+        -- shrunk if it no longer fits, and moved up if it runs off the bottom.
+        if panel:IsShown() then
+            ns.FitWindow(panel)
+            if ns.PlaceMailPanel then ns.PlaceMailPanel(true) end
+        end
+    end
     return height
 end
 
@@ -751,8 +761,9 @@ end
 -- Once dragged somewhere, it opens there instead (ns.db.mailPanelPosition),
 -- until Options puts the windows back.
 local placedRight, placedTop
-local function PlacePanel()
+local function PlacePanel(force)
     if panel.dragging then return end
+    if force then placedRight, placedTop = nil, nil end
     if ns.db.mailPanelPosition then
         if placedRight ~= "saved" then
             placedRight, placedTop = "saved", "saved"
@@ -773,9 +784,16 @@ local function PlacePanel()
     placedRight, placedTop = right, top
     -- In UIParent's units, then in the panel's own (it may be scaled to fit).
     local scale = (MailFrame:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1) / (panel:GetScale() or 1)
+    -- Level with the mailbox's top, unless that would put its bottom off
+    -- the screen: then just high enough to show all of it.
+    local y = top * scale
+    local okHeight, height = pcall(panel.GetHeight, panel)
+    if okHeight and type(height) == "number" then y = math.max(y, height + 4 / (panel:GetScale() or 1)) end
     panel:ClearAllPoints()
-    panel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right * scale + 6 / (panel:GetScale() or 1), top * scale)
+    panel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right * scale + 6 / (panel:GetScale() or 1), y)
+    panel.placedY = y
 end
+ns.PlaceMailPanel = PlacePanel
 
 -- Forgets where the panel was dragged: it goes back beside the mailbox.
 function ns.FollowMailbox()

@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.20.3
+
+- **Send materials panel stays on screen:** when the panel grows (a long kept note), it is fitted to the screen again, and on a short screen like a handheld's it moves up instead of running off the bottom.
+
 ## 0.20.2
 
 - **Send materials panel fits its note:** when the list of what's kept for quests and your professions wraps to several lines, the Send button and the panel's bottom edge now move down to make room, instead of the note running under the button and out of the panel.

@@ -564,6 +564,27 @@ panel.__scripts.OnUpdate(panel)
 check(placedAt == 1906, "the panel sits at the mail window's right edge")
 mailRight = 400; panel.__scripts.OnUpdate(panel)
 check(placedAt == 406, "and follows it when Blizzard moves the window into place")
+-- On a short screen (a handheld's), a tall panel moves up rather than run off the bottom.
+local placedY
+rawset(panel, "SetPoint", function(_, a, b, c, x, y) placedAt, placedY = x, y end)
+MailFrame.GetTop = function() return 300 end
+rawset(panel, "GetHeight", function() return 520 end)
+panel.__scripts.OnUpdate(panel)
+check(placedY == 524, "a panel taller than the room below the mailbox's top moves up to fit: " .. tostring(placedY))
+MailFrame.GetTop = function() return 700 end
+panel.__scripts.OnUpdate(panel)
+check(placedY == 700, "and sits level with the mailbox when there's room: " .. tostring(placedY))
+rawset(panel, "GetHeight", nil)
+-- A note that grows the panel re-fits it to the screen.
+local fitted = 0
+local realFit = ns.FitWindow
+ns.FitWindow = function() fitted = fitted + 1 end
+panel.fittedHeight = nil
+ns.FitMailNote()
+check(fitted == 1, "when the note changes the panel's height, it is fitted to the screen again")
+ns.FitMailNote()
+check(fitted == 1, "but not again while the height stays the same")
+ns.FitWindow = realFit
 MailFrame = nil
 -- The panel hides itself whenever the mailbox is gone, even without MAIL_CLOSED.
 MailFrame = { IsShown = function() return false end }
