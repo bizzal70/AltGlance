@@ -178,21 +178,21 @@ events:SetScript("OnEvent", function(_, event, unit, _, spellID)
     if not ns.db then return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
         if unit ~= "player" or not Usable(spellID) or not ns.CooldownName(spellID) then return end
-        C_Timer.After(1, function() pcall(ns.CheckCraftCooldown, spellID) end)
+        C_Timer.After(1, function() ns.Try("CheckCraftCooldown", ns.CheckCraftCooldown, spellID) end)
     elseif event == "PLAYER_LOGIN" then
         -- The playing character's known cooldowns, read afresh; then what's ready.
         C_Timer.After(3, function()
             local _, spells = Store()
             for id in pairs(spells) do
                 local left = SpellCooldownLeft(id)
-                if left then pcall(ns.NoteCooldown, id, nil, left) end
+                if left then ns.Try("NoteCooldown", ns.NoteCooldown, id, nil, left) end
             end
-            pcall(ns.AnnounceReady)
+            ns.Try("AnnounceReady", ns.AnnounceReady)
         end)
         -- And again now and then, for a cooldown on another character coming ready while you play.
-        if C_Timer.NewTicker then C_Timer.NewTicker(300, function() pcall(ns.AnnounceReady) end) end
+        if C_Timer.NewTicker then C_Timer.NewTicker(300, function() ns.Try("AnnounceReady", ns.AnnounceReady) end) end
     elseif not pendingRead then
         pendingRead = true
-        C_Timer.After(1, function() pendingRead = false; pcall(ns.ReadRecipeCooldowns) end)
+        C_Timer.After(1, function() pendingRead = false; ns.Try("ReadRecipeCooldowns", ns.ReadRecipeCooldowns) end)
     end
 end)

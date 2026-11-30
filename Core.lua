@@ -171,7 +171,7 @@ local function PadApply()
         end
     end
 end
-function ns.PadApply() pcall(PadApply) end
+function ns.PadApply() ns.Try("PadApply", PadApply) end
 
 padOwner:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" or event == "LOOT_OPENED" then
@@ -179,7 +179,7 @@ padOwner:SetScript("OnEvent", function(_, event)
         if ClearOverrideBindings then pcall(ClearOverrideBindings, padOwner) end
     else
         if event == "LOOT_CLOSED" then lootOpen = false else inFight = false end
-        pcall(PadApply)
+        ns.Try("PadApply", PadApply)
     end
 end)
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_CLOSED" }) do
@@ -204,8 +204,8 @@ function ns.PadKey(window, key, action, priority)
     if not entry then
         entry = { window = window, priority = 0, keys = {} }
         padWindows[#padWindows + 1] = entry
-        window:HookScript("OnShow", function() pcall(PadApply) end)
-        window:HookScript("OnHide", function() pcall(PadApply) end)
+        window:HookScript("OnShow", function() ns.Try("PadApply", PadApply) end)
+        window:HookScript("OnHide", function() ns.Try("PadApply", PadApply) end)
     end
     if priority then entry.priority = priority end
     table.sort(padWindows, function(a, b) return a.priority > b.priority end)
@@ -781,7 +781,7 @@ function ns.PrintDebug()
     ns.Print(("version %s; %d character%s known; %d profession%s recorded; client %s."):format(version,
         count, count == 1 and "" or "s", recipes, recipes == 1 and "" or "s", build))
     if record then
-        local okBank, _, bank = pcall(ns.BankAlt)
+        local okBank, _, bank = ns.Try("BankAlt", ns.BankAlt)
         ns.Print(("this character: %s, realm %q (counted as %q), %s; bank alt here: %s."):format(ns.DisplayName(record),
             tostring(record.realm), tostring(ns.RealmOf(key, record)), tostring(record.faction),
             okBank and bank and ns.DisplayName(bank) or "none"))
@@ -856,7 +856,7 @@ frame:SetScript("OnEvent", function(self, event, loaded)
     end
     if not ns.db then return end
     if event == "PLAYER_LOGIN" then
-        pcall(ns.Welcome)
+        ns.Try("Welcome", ns.Welcome)
         -- Registering an event this client does not have throws.
         for _, name in ipairs(REFRESH_EVENTS) do
             pcall(self.RegisterEvent, self, name)
@@ -865,12 +865,12 @@ frame:SetScript("OnEvent", function(self, event, loaded)
         -- Some figures arrive a moment after logging in: read again then.
         if C_Timer and C_Timer.After then
             C_Timer.After(5, function()
-                if pcall(ns.Snapshot) then ns.RefreshWindow() end
+                if ns.Try("Snapshot", ns.Snapshot) then ns.RefreshWindow() end
             end)
         end
     end
     -- Reading the character must never put an error on screen.
-    if pcall(ns.Snapshot, ns.EVENT_PARTS[event]) then
+    if ns.Try("Snapshot", ns.Snapshot, ns.EVENT_PARTS[event]) then
         ns.RefreshWindow()
     end
 end)
@@ -890,6 +890,6 @@ do
     padWatch:SetScript("OnEvent", function(_, _, active)
         if active then ns.padUsed = true end
         if ns.db then ns.db.lastPad = active and true or false end
-        if ns.OnPadChanged then pcall(ns.OnPadChanged) end
+        if ns.OnPadChanged then ns.Try("OnPadChanged", ns.OnPadChanged) end
     end)
 end

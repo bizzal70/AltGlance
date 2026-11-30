@@ -95,14 +95,14 @@ end
 events:SetScript("OnEvent", function(_, event)
     if not ns.db then return end
     if event == "MAIL_SEND_INFO_UPDATE" then
-        local ok, items = pcall(ReadAttachments)
+        local ok, items = ns.Try("ReadAttachments", ReadAttachments)
         if ok then lastAttached = items end
     elseif event == "MAIL_SEND_SUCCESS" then
-        if pending then pcall(ns.NoteMailSent, pending.to, pending.items) end
+        if pending then ns.Try("NoteMailSent", ns.NoteMailSent, pending.to, pending.items) end
         pending, lastAttached = nil, {}
     elseif event == "MAIL_FAILED" then
         pending = nil
     else
-        pcall(ns.ReadInbox)
+        ns.Try("ReadInbox", ns.ReadInbox)
     end
 end)

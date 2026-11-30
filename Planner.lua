@@ -190,7 +190,7 @@ local function FinishRecording(message)
     recording = nil
     if message then ns.Print(message) end
     ns.plannerShowMe = true
-    if ns.RefreshPlanner then pcall(ns.RefreshPlanner) end
+    if ns.RefreshPlanner then ns.Try("RefreshPlanner", ns.RefreshPlanner) end
 end
 
 local RecordNext
@@ -202,7 +202,7 @@ local function Look()
     job.tries = job.tries + 1
     local profession, count
     if job.shown then
-        local ok, read, number = pcall(ns.ReadRecipes)
+        local ok, read, number = ns.Try("ReadRecipes", ns.ReadRecipes)
         if ok then profession, count = read, number end
     end
     if not profession and job.tries < RECORD_TRIES then
@@ -255,7 +255,7 @@ function ns.RecordProfessions()
     end
     recording = { queue = { queue[1] } }
     RecordNext()
-    if ns.RefreshPlanner then pcall(ns.RefreshPlanner) end
+    if ns.RefreshPlanner then ns.Try("RefreshPlanner", ns.RefreshPlanner) end
 end
 
 function ns.IsRecording()
@@ -284,7 +284,7 @@ function ns.UpdateProfession(name)
     if recording or not name then return end
     if ns.openProfession == name then
         -- Already open: just read it.
-        local ok, profession, count = pcall(ns.ReadRecipes)
+        local ok, profession, count = ns.Try("ReadRecipes", ns.ReadRecipes)
         ns.Print(ok and profession and ("Updated your %s recipes: %d."):format(profession, count or 0)
             or ("Could not read your %s recipes."):format(name))
         return
@@ -296,7 +296,7 @@ function ns.UpdateProfession(name)
     end
     recording = { queue = { { name = name, skillLine = skillLine, update = true } } }
     RecordNext()
-    if ns.RefreshPlanner then pcall(ns.RefreshPlanner) end
+    if ns.RefreshPlanner then ns.Try("RefreshPlanner", ns.RefreshPlanner) end
 end
 
 -- "just now", "5 min ago", "3 h ago", "2 days ago"
@@ -508,7 +508,7 @@ local function OfferPlan()
                 ns.db.mailTo[me] = to
                 ns.Print(("You hold materials planned for %s: Send materials is set to send to them."):format(crafter.fullName))
             end
-            if ns.RefreshMailPanel then pcall(ns.RefreshMailPanel) end
+            if ns.RefreshMailPanel then ns.Try("RefreshMailPanel", ns.RefreshMailPanel) end
             return
         end
     end
@@ -1291,7 +1291,7 @@ local function ReadSoon(now)
     local function Run()
         pending = false
         lastRead = GetTime and GetTime() or time()
-        pcall(ns.ReadRecipes)
+        ns.Try("ReadRecipes", ns.ReadRecipes)
     end
     local clock = GetTime and GetTime() or time()
     local wait = 0.5
@@ -1314,12 +1314,12 @@ frame:SetScript("OnEvent", function(self, event)
         return
     end
     if event == "MAIL_SHOW" then
-        pcall(OfferPlan)
+        ns.Try("OfferPlan", OfferPlan)
     elseif event == "TRADE_SKILL_CLOSE" then
         ns.openProfession = nil
-        if window and window:IsShown() then pcall(Refresh) end
+        if window and window:IsShown() then ns.Try("Refresh", Refresh) end
     elseif event == "BAG_UPDATE_DELAYED" or event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
-        if window and window:IsShown() then pcall(Refresh) end
+        if window and window:IsShown() then ns.Try("Refresh", Refresh) end
     else
         if recording then recording.shown = true end
         ReadSoon(event == "TRADE_SKILL_SHOW" or event == "NEW_RECIPE_LEARNED" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED")

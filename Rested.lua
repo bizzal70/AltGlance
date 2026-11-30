@@ -52,9 +52,9 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function()
     if not ns.db then return end
     if C_Timer and C_Timer.After then
-        C_Timer.After(4, function() pcall(ns.AnnounceFullyRested) end)
+        C_Timer.After(4, function() ns.Try("AnnounceFullyRested", ns.AnnounceFullyRested) end)
     end
     if C_Timer and C_Timer.NewTicker then
-        C_Timer.NewTicker(300, function() pcall(ns.AnnounceFullyRested) end)
+        C_Timer.NewTicker(300, function() ns.Try("AnnounceFullyRested", ns.AnnounceFullyRested) end)
     end
 end)

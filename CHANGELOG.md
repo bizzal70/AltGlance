@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.20.1
+
+- **Every failure goes in the error log:** when a part of AltGlance runs into trouble and carries on (the ones it used to catch quietly), that's now noted in the error log too, with which part it was, as well as Lua errors. `/alts errors` shows them; with your saved data shared, they can be read from either device.
+
 ## 0.20.0
 
 - **Send materials keeps what you craft with:** materials this character's own professions use stay in your bags instead of going to your bank alt, and the panel says so ("Kept for your Blacksmithing: Copper Bar x16"). With JunkMate 0.44.0 installed, AltGlance uses JunkMate's answer (it also knows what levels a profession and recipes still to learn); without it, the recipes AltGlance has recorded for this character.

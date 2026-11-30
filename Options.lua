@@ -266,4 +266,4 @@ local function RegisterSettings()
     Settings.RegisterAddOnCategory(category)
     ns.settingsCategory = category
 end
-pcall(RegisterSettings)
+ns.Try("RegisterSettings", RegisterSettings)

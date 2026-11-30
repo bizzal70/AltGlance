@@ -248,7 +248,7 @@ local function HookTooltips()
         and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
             if Wanted(tooltip) and data then
-                pcall(ns.AddItemLines, tooltip, data.id)
+                ns.Try("AddItemLines", ns.AddItemLines, tooltip, data.id)
             end
         end)
         return
@@ -259,7 +259,7 @@ local function HookTooltips()
             pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", function(self)
                 local _, link = self:GetItem()
                 local id = Usable(link) and type(link) == "string" and tonumber(link:match("item:(%d+)"))
-                if id then pcall(ns.AddItemLines, self, id) end
+                if id then ns.Try("AddItemLines", ns.AddItemLines, self, id) end
             end)
         end
     end
@@ -344,19 +344,19 @@ frame:SetScript("OnEvent", function(self, event, kind)
             "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }) do
             pcall(self.RegisterEvent, self, name)
         end
-        pcall(HookTooltips)
+        ns.Try("HookTooltips", HookTooltips)
         -- Once the bags have been read, tidy the remembered links.
         if C_Timer and C_Timer.After then
-            C_Timer.After(20, function() pcall(ns.TrimItemLinks) end)
+            C_Timer.After(20, function() ns.Try("TrimItemLinks", ns.TrimItemLinks) end)
         end
     elseif event == "BANKFRAME_OPENED" then
         bankOpen = true
     elseif event == "BANKFRAME_CLOSED" then
         -- Read once more before it closes for good.
-        pcall(ns.ReadItems)
+        ns.Try("ReadItems", ns.ReadItems)
         bankOpen = false
         return
     end
     -- Reading the bags must never put an error on screen.
-    pcall(ns.ReadItems)
+    ns.Try("ReadItems", ns.ReadItems)
 end)

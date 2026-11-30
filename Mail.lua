@@ -394,7 +394,7 @@ function ns.MaterialsToSend()
     end
     local list, kept, forCrafts = {}, {}, {}
     if not (C_Item and C_Item.GetItemInfoInstant) then return list, kept, {}, {}, forCrafts end
-    local okNeeds, needs, unread = pcall(ns.QuestNeeds)
+    local okNeeds, needs, unread = ns.Try("QuestNeeds", ns.QuestNeeds)
     if not okNeeds or type(needs) ~= "table" then needs = {} end
     if not okNeeds or type(unread) ~= "table" then unread = {} end
     for _, bag in ipairs(CarriedBags()) do
@@ -410,7 +410,7 @@ function ns.MaterialsToSend()
                     for _, match in ipairs(wanted) do
                         if match(classID, subclassID, info.quality, id, name) then
                             local count = info.stackCount or 1
-                            local okUse, ownUse = pcall(ns.OwnUse, id)
+                            local okUse, ownUse = ns.Try("OwnUse", ns.OwnUse, id)
                             if name and needs[name] and (kept[name] or 0) < needs[name] then
                                 kept[name] = (kept[name] or 0) + count
                             elseif okUse and ownUse then
@@ -520,7 +520,7 @@ function ns.SendNextMail()
     local items, kept, needs, unread = ns.MaterialsToSend()
     -- Once per run: what stays behind for quests, and why.
     local reported = sending and sending.questReported
-    if not reported then pcall(ns.ReportQuestKept, kept, needs, unread) end
+    if not reported then ns.Try("ReportQuestKept", ns.ReportQuestKept, kept, needs, unread) end
     if #items == 0 then
         if sending then
             return Finish(("Sent %d stack%s in %d mail%s to %s."):format(sending.stacks, sending.stacks == 1 and "" or "s",
@@ -698,7 +698,7 @@ function ns.RefreshMailPanel()
         panel.questNote:SetText(table.concat(notes, "\n"))
     else
         -- Nobody offered: say why, where the quest note goes.
-        local ok, reason = pcall(ns.MailNobodyReason)
+        local ok, reason = ns.Try("MailNobodyReason", ns.MailNobodyReason)
         panel.questNote:SetText(ok and reason or "")
     end
     local mails = math.ceil(stacks / PER_MAIL)
@@ -909,7 +909,7 @@ frame:SetScript("OnEvent", function(self, event)
         -- inside Blizzard's mail code marks it as touched, and in gamepad
         -- mode its next steps were blocked (2026-11-18). The name is filled
         -- in here, from the game's event, and after each mail.
-        pcall(ns.FillBankAltName)
+        ns.Try("FillBankAltName", ns.FillBankAltName)
     elseif event == "MAIL_CLOSED" then
         if sending then Finish("The mailbox was closed, so sending stopped.") end
         if panel then panel:Hide() end
@@ -917,9 +917,9 @@ frame:SetScript("OnEvent", function(self, event)
     elseif event == "MAIL_SEND_SUCCESS" and not sending then
         -- The game empties the "To" box after a mail: the bank alt again.
         if C_Timer and C_Timer.After then
-            C_Timer.After(0.2, function() pcall(ns.FillBankAltName) end)
+            C_Timer.After(0.2, function() ns.Try("FillBankAltName", ns.FillBankAltName) end)
         else
-            pcall(ns.FillBankAltName)
+            ns.Try("FillBankAltName", ns.FillBankAltName)
         end
     elseif event == "MAIL_SEND_SUCCESS" and sending then
         sending.mails = sending.mails + 1
@@ -937,5 +937,5 @@ frame:SetScript("OnEvent", function(self, event)
         Finish()
         return
     end
-    pcall(ns.RefreshMailPanel)
+    ns.Try("RefreshMailPanel", ns.RefreshMailPanel)
 end)
