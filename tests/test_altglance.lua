@@ -585,6 +585,37 @@ check(fitted == 1, "when the note changes the panel's height, it is fitted to th
 ns.FitMailNote()
 check(fitted == 1, "but not again while the height stays the same")
 ns.FitWindow = realFit
+-- "What to send" folds into one line: the rows hide and the panel gets shorter.
+do
+    local savedKinds = {}
+    for key, on in pairs(ns.db.mailKinds) do savedKinds[key] = on end
+    for _, kind in ipairs(ns.MAIL_KINDS) do ns.db.mailKinds[kind.key] = true end
+    ns.db.mailKindsFolded = nil
+    panel:Show()
+    ns.RefreshMailPanel()
+    local openHeight = panel.fittedHeight
+    check(panel.kinds.label.__text == "All " .. #ns.MAIL_KINDS .. " kinds" and panel.kinds.state.__text == "Done"
+        and panel.toggleList[1]:IsShown(), "unfolded at first: the rows show, and the line says all kinds are on: " .. tostring(panel.kinds.label.__text))
+    panel.kinds.__scripts.OnClick(panel.kinds)
+    check(ns.db.mailKindsFolded and not panel.toggleList[1]:IsShown() and panel.kinds.state.__text == "Change",
+        "tapping it folds the rows away, and it offers Change")
+    check(panel.fittedHeight == openHeight - 32 * #ns.MAIL_KINDS,
+        "folded, the panel is shorter by all the rows: " .. tostring(openHeight) .. " to " .. tostring(panel.fittedHeight))
+    ns.db.mailKinds.gems, ns.db.mailKinds.fish = false, false
+    ns.RefreshMailPanel()
+    check(panel.kinds.label.__text:find(("%d of %d (not "):format(#ns.MAIL_KINDS - 2, #ns.MAIL_KINDS), 1, true)
+        and panel.kinds.label.__text:find("Gems", 1, true), "with two off, the line names them: " .. tostring(panel.kinds.label.__text))
+    panel.kinds.label.GetStringWidth = function() return 400 end
+    ns.RefreshMailPanel()
+    check(panel.kinds.label.__text == ("%d of %d kinds"):format(#ns.MAIL_KINDS - 2, #ns.MAIL_KINDS), "names too long for the line give just the count: " .. tostring(panel.kinds.label.__text))
+    panel.kinds.label.GetStringWidth = nil
+    ns.db.mailKinds.cloth, ns.db.mailKinds.herb = false, false
+    ns.RefreshMailPanel()
+    check(panel.kinds.label.__text == ("%d of %d kinds"):format(#ns.MAIL_KINDS - 4, #ns.MAIL_KINDS), "with more off, just the count: " .. tostring(panel.kinds.label.__text))
+    panel.kinds.__scripts.OnClick(panel.kinds)
+    check(not ns.db.mailKindsFolded and panel.toggleList[1]:IsShown() and panel.fittedHeight == openHeight, "and tapping again unfolds them")
+    for key in pairs(ns.db.mailKinds) do ns.db.mailKinds[key] = savedKinds[key] end
+end
 MailFrame = nil
 -- The panel hides itself whenever the mailbox is gone, even without MAIL_CLOSED.
 MailFrame = { IsShown = function() return false end }

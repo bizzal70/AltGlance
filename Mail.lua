@@ -597,11 +597,37 @@ local function Outline(frame, alpha)
     end
 end
 
--- The note under the summary (what was kept for quests and crafts) can
--- wrap to several lines: the Send button and the panel's bottom edge move
--- down to make room for it, instead of the note running under them.
+-- Everything under "What to send", top to bottom, worked out each refresh:
+--  * the eleven on/off rows, only while unfolded (ns.db.mailKindsFolded):
+--    they're settings chosen once, and folded the panel is half as tall,
+--    which matters on a handheld's short screen;
+--  * the summary, then the note (what was kept for quests and crafts),
+--    which can wrap to several lines: the Send button and the panel's
+--    bottom edge move down to make room, instead of the note running
+--    under them.
 function ns.FitMailNote()
-    if not (panel and panel.questNote and panel.send and panel.noteTop) then return end
+    if not (panel and panel.questNote and panel.send and panel.kindsTop) then return end
+    local y = panel.kindsTop
+    local open = not ns.db.mailKindsFolded
+    for _, toggle in ipairs(panel.toggleList or {}) do
+        if open then
+            toggle:ClearAllPoints()
+            toggle:SetPoint("TOPLEFT", PAD, y)
+            toggle:Show()
+            y = y - 32
+        else
+            toggle:Hide()
+        end
+    end
+    y = y - 6
+    panel.summary:ClearAllPoints()
+    panel.summary:SetPoint("TOPLEFT", PAD, y)
+    panel.summary:SetPoint("TOPRIGHT", -PAD, y)
+    y = y - 16
+    panel.noteTop = y
+    panel.questNote:ClearAllPoints()
+    panel.questNote:SetPoint("TOPLEFT", PAD, y)
+    panel.questNote:SetPoint("TOPRIGHT", -PAD, y)
     local text = panel.questNote:GetText() or ""
     local height = 0
     if text ~= "" then
@@ -702,6 +728,29 @@ function ns.RefreshMailPanel()
         toggle.state:SetText(on and "On" or "Off")
         toggle.state:SetTextColor(on and 0.4 or 0.5, on and 0.9 or 0.5, on and 0.4 or 0.5)
     end
+
+    -- The fold line: what's on, in a few words, and Change or Done.
+    local onCount, off = 0, {}
+    for _, kind in ipairs(ns.MAIL_KINDS) do
+        if ns.db.mailKinds[kind.key] then onCount = onCount + 1 else off[#off + 1] = kind.label end
+    end
+    local kinds
+    if #off == 0 then
+        kinds = "All " .. #ns.MAIL_KINDS .. " kinds"
+    elseif onCount == 0 then
+        kinds = "Nothing: all kinds off"
+    elseif #off <= 2 then
+        kinds = ("%d of %d (not %s)"):format(onCount, #ns.MAIL_KINDS, table.concat(off, ", "))
+    else
+        kinds = ("%d of %d kinds"):format(onCount, #ns.MAIL_KINDS)
+    end
+    panel.kinds.label:SetText(kinds)
+    -- Two long names that don't fit on the line: just the count instead.
+    local okWidth, width = pcall(panel.kinds.label.GetStringWidth, panel.kinds.label)
+    if #off > 0 and onCount > 0 and okWidth and type(width) == "number" and width > INNER - 74 then
+        panel.kinds.label:SetText(("%d of %d kinds"):format(onCount, #ns.MAIL_KINDS))
+    end
+    panel.kinds.state:SetText(ns.db.mailKindsFolded and "Change" or "Done")
 
     local materials, kept, _, _, forCrafts = ns.MaterialsToSend()
     local stacks = #materials
@@ -876,13 +925,27 @@ local function CreatePanel()
     -- What to send: one on/off row per kind, a coloured box showing which.
     Heading("WHAT TO SEND", y)
     y = y - 18
-    panel.toggles = {}
+    -- One line saying what's on; tap it to show the rows (Change) or fold
+    -- them away again (Done).
+    panel.kinds = Button(panel, INNER, 28, "", function()
+        ns.db.mailKindsFolded = not ns.db.mailKindsFolded
+        ns.RefreshMailPanel()
+    end)
+    panel.kinds:SetPoint("TOPLEFT", PAD, y)
+    panel.kinds.label:ClearAllPoints()
+    panel.kinds.label:SetPoint("LEFT", 10, 0)
+    panel.kinds.label:SetPoint("RIGHT", -64, 0)
+    panel.kinds.label:SetJustifyH("LEFT")
+    panel.kinds.state = Label(panel.kinds, ns.Font("GameFontNormalSmall"), "RIGHT")
+    panel.kinds.state:SetPoint("RIGHT", -10, 0)
+    y = y - 32
+    panel.kindsTop = y
+    panel.toggles, panel.toggleList = {}, {}
     for _, kind in ipairs(ns.MAIL_KINDS) do
         local toggle = Button(panel, INNER, 28, "", function()
             ns.db.mailKinds[kind.key] = not ns.db.mailKinds[kind.key]
             ns.RefreshMailPanel()
         end)
-        toggle:SetPoint("TOPLEFT", PAD, y)
         toggle.box = toggle:CreateTexture(nil, "ARTWORK")
         toggle.box:SetSize(12, 12)
         toggle.box:SetPoint("LEFT", 10, 0)
@@ -894,21 +957,14 @@ local function CreatePanel()
         toggle.state = Label(toggle, ns.Font("GameFontHighlightSmall"), "RIGHT")
         toggle.state:SetPoint("RIGHT", -10, 0)
         panel.toggles[kind.key] = toggle
-        y = y - 32
+        panel.toggleList[#panel.toggleList + 1] = toggle
     end
 
-    -- What will go, then Send.
-    y = y - 6
+    -- What will go, then Send (placed by ns.FitMailNote).
     panel.summary = Label(panel, ns.Font("GameFontHighlightSmall"), "CENTER")
-    panel.summary:SetPoint("TOPLEFT", PAD, y)
-    panel.summary:SetPoint("TOPRIGHT", -PAD, y)
-    y = y - 16
     -- Materials a quest in your log asks for stay in your bags; this says which.
     panel.questNote = Label(panel, ns.Font("GameFontDisableSmall"), "CENTER")
-    panel.questNote:SetPoint("TOPLEFT", PAD, y)
-    panel.questNote:SetPoint("TOPRIGHT", -PAD, y)
     panel.questNote:SetWordWrap(true)
-    panel.noteTop = y
     panel.send = Button(panel, INNER, 34, "Send", function()
         if not sending then ns.SendNextMail() end
         ns.RefreshMailPanel()
