@@ -1457,3 +1457,51 @@ do
     UnitGUID, ns.db.chars = savedGUID, savedChars
 end
 
+-- The craft plan card: planned on the crafter, then a reminder on the alt
+-- holding the materials of what to send, and what nobody has yet.
+do
+    local savedGUID, savedChars, savedPlan = UnitGUID, ns.db.chars, ns.db.plan
+    local function As(key) UnitGUID = function() return key end end
+    ns.db.chars = {
+        ["Player-91-0001"] = { name = "Crafter", fullName = "Shannizz Wolfbane", faction = "Alliance", bagItems = { [2672] = 1 } },
+        ["Player-91-0002"] = { name = "Alt", fullName = "Bizzaal Wolfsbane", faction = "Alliance", bagItems = { [2672] = 3, [2678] = 1 } },
+        ["Player-91-0003"] = { name = "Bank", fullName = "Bank Alt", faction = "Alliance", bankItems = { [2678] = 1 } },
+        ["Player-91-0004"] = { name = "Horde", fullName = "Other Side", faction = "Horde", bagItems = { [2678] = 50 } },
+    }
+    ns.db.plan = nil
+    -- Planned from the crafter (AuctionMate's panel): 4 x Spiced Wolf Meat, 1 meat + 1 spice each.
+    As("Player-91-0001")
+    local recipe = { name = "Spiced Wolf Meat", reagents = { { id = 2672, n = 1 }, { id = 2678, n = 1 } } }
+    check(AltGlance_PlanAdd("Cooking", recipe, 2) == 2 and AltGlance_PlanAdd("Cooking", recipe, 2) == 4, "AltGlance_PlanAdd adds to the plan for the character played")
+    local needs = ns.PlanNeeds()
+    check(needs[2672] == 4 and needs[2678] == 4, "the plan's needs come from the reagents it was planned with")
+    -- On the alt: send what's short from here; the rest from the bank alt; missing the remainder.
+    As("Player-91-0002")
+    local view = ns.PlanView()
+    check(not view.me and view.send[2672] == 3 and view.send[2678] == 1, "on the alt: send 3 meat and 1 spice from here")
+    check(view.onTheWay["Bank Alt"][2678] == 1 and view.missing[2678] == 2 and not view.missing[2672], "1 spice from the bank alt; 2 spices nobody has (the other faction's don't count)")
+    check(ns.ShowPlanCard() and ns.PlanCard():IsShown() and ns.PlanCard().title:GetText() == "Craft plan for Shannizz Wolfbane"
+        and ns.PlanCard().send:GetText():find("Send from you:", 1, true), "the card shows on the alt: " .. tostring(ns.PlanCard().send:GetText()))
+    local shopped
+    AuctionMate_AddShopping = function(items, list) shopped = { items = items, list = list } end
+    ns.ShowPlanCard()
+    ns.PlanCard().shop.__scripts.OnClick(ns.PlanCard().shop)
+    check(shopped and shopped.list == "Craft plan" and shopped.items[1].id == 2678 and shopped.items[1].n == 2, "what's missing goes on a shopping list")
+    AuctionMate_AddShopping = nil
+    -- On a character with nothing to send: no card.
+    As("Player-91-0003")
+    ns.db.chars["Player-91-0003"].bankItems = {}
+    ns.PlanCard():Hide()
+    check(not ns.ShowPlanCard() and not ns.PlanCard():IsShown(), "no card on a character with nothing to send")
+    -- On the crafter: waiting, then everything there.
+    As("Player-91-0001")
+    check(ns.ShowPlanCard() and ns.PlanCard().title:GetText() == "Your craft plan" and ns.PlanCard().others:GetText():find("Bizzaal Wolfsbane", 1, true),
+        "on the crafter: what's on its way and from whom")
+    ns.db.chars["Player-91-0001"].bagItems = { [2672] = 4, [2678] = 4 }
+    ns.ShowPlanCard()
+    check(ns.PlanCard().send:GetText() == "You have everything: craft away." and ns.PlanCard().clear:IsShown(), "and once it's all there, says so with Clear plan")
+    ns.PlanCard().clear.__scripts.OnClick(ns.PlanCard().clear)
+    check(ns.db.plan == nil and not ns.PlanCard():IsShown(), "Clear plan clears it")
+    UnitGUID, ns.db.chars, ns.db.plan = savedGUID, savedChars, savedPlan
+end
+

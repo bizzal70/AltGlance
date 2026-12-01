@@ -320,6 +320,7 @@ local function Holds(record, id)
     return (record.bagItems and record.bagItems[id] or 0) + (record.bankItems and record.bankItems[id] or 0)
         + (record.mailItems and record.mailItems[id] or 0)
 end
+ns.PlanHolds = Holds
 
 -- Whether materials can be mailed between the two: same realm and faction,
 -- and the crafter's full name is known (mail only goes to full names).
@@ -327,6 +328,7 @@ local function CanSupply(crafterKey, crafter, key, record)
     return crafter.fullName ~= nil and ns.SameRealm(crafterKey, crafter, key, record)
         and record.faction ~= nil and record.faction == crafter.faction
 end
+ns.PlanCanSupply = CanSupply
 
 -- For one material: how many the crafter holds, how many their other
 -- characters could mail them, and every other holder, most first.
@@ -473,8 +475,10 @@ function ns.PlanNeeds()
     if not plan or not ns.db.chars[plan.to] or #plan.items == 0 then return end
     local needs = {}
     for _, item in ipairs(plan.items) do
+        -- The recipe as recorded, else the reagents it was planned with
+        -- (AuctionMate's panel passes them).
         local recipe = FindRecipe(plan.to, item.profession, item.name)
-        for _, reagent in ipairs(recipe and recipe.reagents or {}) do
+        for _, reagent in ipairs((recipe and recipe.reagents) or item.reagents or {}) do
             needs[reagent.id] = (needs[reagent.id] or 0) + reagent.n * item.count
         end
     end

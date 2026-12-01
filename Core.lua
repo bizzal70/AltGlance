@@ -683,6 +683,9 @@ SlashCmdList.ALTGLANCE = function(msg)
         ns.Print("Minimap button " .. (ns.db.minimapButton and "shown." or "hidden."))
     elseif command == "find" then
         ns.PrintFind(rest)
+    elseif command == "plan" and rest == "" and ns.db.plan then
+        -- The craft plan card: what to send the crafter from here.
+        ns.ShowPlanCard(true)
     elseif command == "prof" or command == "plan" or command == "professions" then
         if rest:lower() == "debug" then ns.PlannerDebug() else ns.TogglePlanner() end
     elseif command == "bank" then
