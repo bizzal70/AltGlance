@@ -154,6 +154,27 @@ function ns.ItemHolders(itemID)
     return holders
 end
 
+-- For other addons (AuctionMate's crafting panel): who holds an item among
+-- the characters on the played character's side (same realm and faction:
+-- nothing crosses them in Forever). { { key, name, classFile, bags, bank,
+-- mail, total, me } }, most first; nil when AltGlance can't say.
+function AltGlance_Holders(itemID)
+    local ok, list = pcall(function()
+        local me = ns.CurrentKey()
+        local out = {}
+        for _, holder in ipairs(ns.ItemHolders(itemID)) do
+            if ns.OnMySide(holder.key, holder.record) then
+                out[#out + 1] = {
+                    key = holder.key, name = ns.DisplayName(holder.record), classFile = holder.record.classFile,
+                    bags = holder.bags, bank = holder.bank, mail = holder.mail, total = holder.total, me = holder.key == me,
+                }
+            end
+        end
+        return out
+    end)
+    if ok then return list end
+end
+
 -- "12 (bags 8, bank 4)", "4 (bank)", "8"
 -- How old a character's bank count is, once it is more than a day old: the
 -- bank is only read while it is open, so it is as of their last visit.

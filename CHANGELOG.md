@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.21.2
+
+- Tells AuctionMate's crafting panel which of your characters (on this realm and faction only) hold a recipe's reagents, so it can say who can make it.
+
 ## 0.21.1
 
 - **All on / All off** on the Send materials panel, beside "WHAT TO SEND": turns every kind on or off in one tap, instead of one row at a time.

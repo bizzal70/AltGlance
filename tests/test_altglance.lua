@@ -1436,3 +1436,24 @@ do
     check(not ns.PadUsed(), "which a new session does")
     
 end
+
+-- AltGlance_Holders, for AuctionMate's crafting panel: only characters on
+-- the played character's side (same realm and faction).
+do
+    local savedGUID, savedChars = UnitGUID, ns.db.chars
+    UnitGUID = function() return "Player-91-0001" end
+    ns.db.chars = {
+        ["Player-91-0001"] = { name = "Me", fullName = "Me Here", faction = "Alliance", classFile = "MAGE", bagItems = { [2672] = 3 } },
+        ["Player-91-0002"] = { name = "Alt", fullName = "Alt Same", faction = "Alliance", classFile = "WARRIOR", bankItems = { [2672] = 7 }, mailItems = { [2672] = 1 } },
+        ["Player-91-0003"] = { name = "Horde", fullName = "Other Side", faction = "Horde", bagItems = { [2672] = 20 } },
+        ["Player-92-0004"] = { name = "Far", fullName = "Other Realm", faction = "Alliance", bagItems = { [2672] = 30 } },
+    }
+    local list = AltGlance_Holders(2672)
+    local names = {}
+    for _, h in ipairs(list) do names[#names + 1] = h.name .. "=" .. h.total .. (h.me and "*" or "") end
+    check(#list == 2 and list[1].name == "Alt Same" and list[1].total == 8 and list[1].bank == 7 and list[1].mail == 1
+        and list[2].me and list[2].classFile == "MAGE", "AltGlance_Holders gives this side's holders only, most first: " .. table.concat(names, ", "))
+    check(#AltGlance_Holders(99999) == 0, "and none for an item nobody holds")
+    UnitGUID, ns.db.chars = savedGUID, savedChars
+end
+
