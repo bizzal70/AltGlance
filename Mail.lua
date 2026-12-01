@@ -751,6 +751,7 @@ function ns.RefreshMailPanel()
         panel.kinds.label:SetText(("%d of %d kinds"):format(onCount, #ns.MAIL_KINDS))
     end
     panel.kinds.state:SetText(ns.db.mailKindsFolded and "Change" or "Done")
+    panel.allKinds.label:SetText(#off == 0 and "All off" or "All on")
 
     local materials, kept, _, _, forCrafts = ns.MaterialsToSend()
     local stacks = #materials
@@ -924,6 +925,17 @@ local function CreatePanel()
 
     -- What to send: one on/off row per kind, a coloured box showing which.
     Heading("WHAT TO SEND", y)
+    -- All on / All off, on the heading's line: every kind at once.
+    panel.allKinds = Button(panel, 72, 22, "", function()
+        local allOn = true
+        for _, kind in ipairs(ns.MAIL_KINDS) do
+            if not ns.db.mailKinds[kind.key] then allOn = false end
+        end
+        for _, kind in ipairs(ns.MAIL_KINDS) do ns.db.mailKinds[kind.key] = not allOn end
+        ns.RefreshMailPanel()
+    end)
+    panel.allKinds.label:SetFontObject(ns.Font("GameFontHighlightSmall"))
+    panel.allKinds:SetPoint("TOPRIGHT", -PAD, y + 5)
     y = y - 18
     -- One line saying what's on; tap it to show the rows (Change) or fold
     -- them away again (Done).

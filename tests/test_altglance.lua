@@ -614,6 +614,17 @@ do
     check(panel.kinds.label.__text == ("%d of %d kinds"):format(#ns.MAIL_KINDS - 4, #ns.MAIL_KINDS), "with more off, just the count: " .. tostring(panel.kinds.label.__text))
     panel.kinds.__scripts.OnClick(panel.kinds)
     check(not ns.db.mailKindsFolded and panel.toggleList[1]:IsShown() and panel.fittedHeight == openHeight, "and tapping again unfolds them")
+    -- All on / All off.
+    check(panel.allKinds.label.__text == "All on", "with some off, the button offers All on")
+    panel.allKinds.__scripts.OnClick(panel.allKinds)
+    local allOn = true
+    for _, kind in ipairs(ns.MAIL_KINDS) do if not ns.db.mailKinds[kind.key] then allOn = false end end
+    check(allOn and panel.allKinds.label.__text == "All off" and panel.kinds.label.__text == "All " .. #ns.MAIL_KINDS .. " kinds",
+        "All on turns every kind on, and then offers All off")
+    panel.allKinds.__scripts.OnClick(panel.allKinds)
+    local anyOn = false
+    for _, kind in ipairs(ns.MAIL_KINDS) do if ns.db.mailKinds[kind.key] then anyOn = true end end
+    check(not anyOn and panel.kinds.label.__text == "Nothing: all kinds off", "All off turns every kind off")
     for key in pairs(ns.db.mailKinds) do ns.db.mailKinds[key] = savedKinds[key] end
 end
 MailFrame = nil

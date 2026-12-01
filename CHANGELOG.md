@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.21.1
+
+- **All on / All off** on the Send materials panel, beside "WHAT TO SEND": turns every kind on or off in one tap, instead of one row at a time.
+
 ## 0.21.0
 
 - **Send materials panel half as tall:** the ten on/off rows under "What to send" fold into one line that says what's on ("All 10 kinds", "8 of 10 (not Gems, Fishing catch)"). Tap it to fold them away (Done) or show them again (Change); it remembers which. They start shown, so fold them once you've made your choices. Folded, the panel leaves plenty of room on a handheld's screen for who it goes to, what's kept and why, and Send.
