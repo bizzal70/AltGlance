@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.23.0
+
+- **Y presses the main button,** with a controller: Craft in the profession planner (or Record when there's nothing to craft), and Send on the mail panel. That button shows a Y.
+
 ## 0.22.0
 
 - **Craft plan reminders:** plan a craft on the character who'll make it (with AuctionMate, press "Plan this craft here" beside the profession window; or Add to plan in /alts prof), then log in to your other characters: on any that holds something the crafter still needs (same realm and faction), a card says exactly what to send ("Craft plan for Shannizz Wolfbane. Making: Spiced Wolf Meat x5. Send from you: Stringy Wolf Meat 3, Mild Spices 2"), what your other characters hold, and what nobody has yet, with a button to put that on AuctionMate's shopping list. At any mailbox, Send materials already sends it. On the crafter, the card says what's still on its way and from whom, then "You have everything" with Clear plan. `/alts plan` shows it any time; drag it where you like.

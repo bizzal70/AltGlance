@@ -1003,6 +1003,7 @@ local function CreateWindow()
         Refresh()
     end)
     window.record:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    if ns.DPad then ns.DPad.Go(window.record, 2) end
     window.record.label:SetTextColor(1, 0.85, 0.45)
     window.record:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -1174,6 +1175,7 @@ local function CreateWindow()
     end)
     craft:SetScript("OnLeave", function() GameTooltip:Hide() end)
     window.craft = craft
+    if ns.DPad then ns.DPad.Go(craft, 1) end
     local add = Button(detail, half, ACTION_HEIGHT, "Add to plan", function()
         local crafter = Current()
         local recipe = crafter and FindRecipe(crafter.key, crafter.profession, selected)

@@ -982,6 +982,7 @@ local function CreatePanel()
         ns.RefreshMailPanel()
     end)
     panel.send.label:SetFontObject(ns.Font("GameFontNormalLarge"))
+    if ns.DPad then ns.DPad.Go(panel.send) end
     ns.FitMailNote()
     ns.mailPanel = panel
 end
