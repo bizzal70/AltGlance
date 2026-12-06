@@ -266,7 +266,9 @@ local function RegisterSettings()
     text:SetText("All your characters at a glance: level, gold, where they are, rested experience, professions and bag space. Its settings are in its own Options window. Type /alts for the list.")
     local options = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     options:SetSize(220, 26)
-    options:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    -- A secure button can't be anchored to a line of text (the game refuses
+    -- and the page is never listed): to the page, just below the text.
+    options:SetPoint("TOPLEFT", text:GetParent(), "TOPLEFT", 16, -58 - math.max(15, text.GetStringHeight and tonumber((text:GetStringHeight())) or 30))
     options:SetText("Open AltGlance options")
     CloseSettingsThen(options, function()
         if not (window and window:IsShown()) then ns.ToggleOptions() end

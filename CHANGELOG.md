@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.23.5
+
+- **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.
+
 ## 0.23.4
 
 - **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.
