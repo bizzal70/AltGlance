@@ -352,8 +352,24 @@ local function IsBanker(kind)
     return types and types.Banker ~= nil and kind == types.Banker
 end
 
+-- The bank sends one event per slot that changes (dozens when depositing
+-- or sorting): read once, after the last of them.
+local bankReadPending = false
+local function ReadSoon()
+    if bankReadPending then return end
+    bankReadPending = true
+    C_Timer.After(0, function()
+        bankReadPending = false
+        ns.Try("ReadItems", ns.ReadItems)
+    end)
+end
+
 frame:SetScript("OnEvent", function(self, event, kind)
     if not ns.db then return end
+    if event == "PLAYERBANKSLOTS_CHANGED" or event == "PLAYERREAGENTBANKSLOTS_CHANGED" then
+        ReadSoon()
+        return
+    end
     if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
         if not IsBanker(kind) then return end
         event = event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" and "BANKFRAME_OPENED" or "BANKFRAME_CLOSED"

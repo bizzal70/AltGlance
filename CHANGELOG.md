@@ -1,5 +1,11 @@
 # AltGlance
 
+## 0.23.3
+
+- **No more "Interface action failed" when you loot during a fight.** AltGlance used to try to hand back the controller buttons as the loot window opened mid-fight, which the game refuses. They were already handed back when the fight started.
+- **Depositing or sorting at the bank is smoother.** The bank sends one update per slot, and AltGlance recounted everything for each one. It now counts once, after the last of them.
+- **Errors from other addons cost less.** AltGlance only looks closely at an error when it could be its own.
+
 ## 0.23.2
 
 - **The button on the game's Settings page closes that window cleanly.** It now presses the Settings window's own Close button, as you would, instead of closing it from the addon. Closing it from an addon could leave the controller stuck afterwards.

@@ -176,6 +176,10 @@ function ns.PadApply() ns.Try("PadApply", PadApply) end
 padOwner:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" or event == "LOOT_OPENED" then
         if event == "LOOT_OPENED" then lootOpen = true else inFight = true end
+        -- Looting mid-fight: the buttons were handed back when the fight
+        -- started, and the game refuses binding changes now ("Interface
+        -- action failed").
+        if event == "LOOT_OPENED" and InCombatLockdown and InCombatLockdown() then return end
         if ClearOverrideBindings then pcall(ClearOverrideBindings, padOwner) end
     else
         if event == "LOOT_CLOSED" then lootOpen = false else inFight = false end

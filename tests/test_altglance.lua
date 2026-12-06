@@ -165,7 +165,11 @@ local aaron = ns.db.chars["Player-3"]
 check(aaron.bankItems and aaron.bankItems[2589] == 12 and aaron.bankItems[765] == 3 and aaron.bankItems[2771] == 7 and aaron.bankSeen == clock,
     "opening the bank reads it, bank bags included")
 check(next(aaron.bagItems) == nil, "bank items are not counted as carried")
-ME.items[-1][1] = { 2589, 2 }; Fire("PLAYERBANKSLOTS_CHANGED")
+ME.items[-1][1] = { 2589, 2 }
+local timersBefore = #AFTERS
+Fire("PLAYERBANKSLOTS_CHANGED"); Fire("PLAYERBANKSLOTS_CHANGED"); Fire("PLAYERBANKSLOTS_CHANGED")
+check(#AFTERS == timersBefore + 1 and aaron.bankItems[2589] == 12, "several bank slot changes at once are read once, after the last")
+local fn = table.remove(AFTERS); fn()
 check(aaron.bankItems[2589] == 2, "taking items out of the open bank is kept up to date")
 Fire("BANKFRAME_CLOSED")
 ME.items[-1][1] = nil; Fire("BAG_UPDATE_DELAYED")
@@ -1009,6 +1013,15 @@ do
     check(next(bound) == nil, "when a fight starts every borrowed button is handed back")
     Fire("PLAYER_REGEN_ENABLED")
     check(bound.PAD2 ~= nil, "and borrowed again once it is over")
+    Fire("PLAYER_REGEN_DISABLED"); IN_COMBAT = true
+    local clears = 0
+    local clear = ClearOverrideBindings
+    ClearOverrideBindings = function() clears = clears + 1; clear() end
+    Fire("LOOT_OPENED")
+    check(clears == 0, "looting in a fight doesn't touch the bindings (the game refuses it then)")
+    ClearOverrideBindings = clear
+    Fire("LOOT_CLOSED"); IN_COMBAT = false; Fire("PLAYER_REGEN_ENABLED")
+    check(bound.PAD2 ~= nil, "after the fight and the loot the buttons are borrowed again")
     list:Hide(); ns.PadApply()
 end
 
