@@ -1241,11 +1241,12 @@ do
     check(category and category.name == "AltGlance" and ns.settingsPanel ~= nil, "AltGlance is listed in Esc > Options > AddOns")
     if AltGlanceOptions:IsShown() then AltGlanceOptions:Hide() end
     SettingsPanel:Show()
-    ns.settingsPanel.options.__scripts.OnClick(ns.settingsPanel.options)
+    ns.settingsPanel.options.__scripts.PostClick(ns.settingsPanel.options)
     check(AltGlanceOptions:IsShown(), "its button opens AltGlance's Options window")
     AltGlanceOptions:Hide()
     if AltGlanceWindow:IsShown() then AltGlanceWindow:Hide() end
-    ns.settingsPanel.list.__scripts.OnClick(ns.settingsPanel.list)
+    GetTime = function() return 1000 end
+    ns.settingsPanel.list.__scripts.PostClick(ns.settingsPanel.list)
     check(AltGlanceWindow:IsShown(), "and another opens the character list")
     AltGlanceWindow:Hide()
 end

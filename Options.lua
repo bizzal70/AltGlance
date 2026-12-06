@@ -1,5 +1,28 @@
 local addonName, ns = ...
 
+-- A button on the game's Settings page that closes the Settings window and
+-- then does `after`. It presses the Settings window's own Close button as a
+-- secure click, so the close is the player's own, as if they had pressed it.
+-- Closing it from addon code (HideUIPanel) can leave the controller stuck.
+local function CloseSettingsThen(button, after)
+    button:RegisterForClicks("AnyUp", "AnyDown")
+    local function Arm()
+        if InCombatLockdown and InCombatLockdown() then return end
+        local close = SettingsPanel and SettingsPanel.CloseButton
+        button:SetAttribute("type", close and "click" or nil)
+        button:SetAttribute("clickbutton", close)
+    end
+    Arm()
+    button:HookScript("OnShow", Arm)
+    local last = -1
+    button:SetScript("PostClick", function(...)
+        local now = GetTime and GetTime() or 0
+        if now - last < 0.3 then return end
+        last = now
+        after(...)
+    end)
+end
+
 -- The Options window: AltGlance's settings in one place. Each row can be
 -- clicked or tapped, or reached with the controller's D-pad and pressed
 -- with the right shoulder button. Opened with the Options button in the
@@ -241,23 +264,18 @@ local function RegisterSettings()
     text:SetWidth(520)
     text:SetJustifyH("LEFT")
     text:SetText("All your characters at a glance: level, gold, where they are, rested experience, professions and bag space. Its settings are in its own Options window. Type /alts for the list.")
-    local function CloseSettings()
-        if SettingsPanel and SettingsPanel.IsShown and SettingsPanel:IsShown() and HideUIPanel then pcall(HideUIPanel, SettingsPanel) end
-    end
-    local options = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    local options = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     options:SetSize(220, 26)
     options:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
     options:SetText("Open AltGlance options")
-    options:SetScript("OnClick", function()
-        CloseSettings()
+    CloseSettingsThen(options, function()
         if not (window and window:IsShown()) then ns.ToggleOptions() end
     end)
-    local list = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    local list = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     list:SetSize(220, 26)
     list:SetPoint("LEFT", options, "RIGHT", 12, 0)
     list:SetText("Open the character list")
-    list:SetScript("OnClick", function()
-        CloseSettings()
+    CloseSettingsThen(list, function()
         if not (AltGlanceWindow and AltGlanceWindow:IsShown()) then ns.ToggleWindow() end
     end)
     panel.options, panel.list = options, list
