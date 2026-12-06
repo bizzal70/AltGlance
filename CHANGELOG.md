@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.23.4
+
+- **The controller cursor does less in the background:** it only looks the window over while a controller is in use, and once a second (not four times) while it stays on one button.
+
 ## 0.23.3
 
 - **No more "Interface action failed" when you loot during a fight.** AltGlance used to try to hand back the controller buttons as the loot window opened mid-fight, which the game refuses. They were already handed back when the fight started.
