@@ -107,6 +107,16 @@ local ROWS = {
     { text = "Fewer columns in the list, for small screens",
       get = function() return ns.db.compactList end,
       toggle = function() ns.db.compactList = not ns.db.compactList; ns.db.compactChosen = true end },
+    -- Each press: the next of this realm and faction's characters, then
+    -- none. The same as the Bank alt boxes in the list (which Fewer columns
+    -- hides), so it works on a handheld too.
+    { text = "Bank alt",
+      label = function()
+          local record
+          if ns.BankAlt then record = select(2, ns.BankAlt()) end
+          return "Bank alt: " .. (record and ns.DisplayName(record) or "none")
+      end,
+      step = function() ns.StepBankAlt() end },
     { text = "Put the AltGlance windows back in the middle",
       action = function()
           ns.ResetWindowPositions()
@@ -118,15 +128,26 @@ ns.OPTION_ROWS = ROWS
 local function Refresh()
     if not window then return end
     local gamepad = ns.PadUsed()
+    local cursor = ns.PadCursorOn()
     for index, row in ipairs(rows) do
         local option = ROWS[index]
         if option.get then row.tick:SetShown(option.get() and true or false) end
-        row.chosen:SetShown(gamepad and index == chosen)
+        if option.label then row.label:SetText(option.label()) end
+        -- The game's cursor has its own highlight.
+        row.chosen:SetShown(gamepad and not cursor and index == chosen)
     end
     local record
     if ns.BankAlt then record = select(2, ns.BankAlt()) end
-    bankLine:SetText(record and ("Bank alt here: %s. Tick another character's box in the list to change it."):format(ns.DisplayName(record))
-        or "No bank alt for this realm and faction: tick a character's Bank alt box in the list.")
+    local others = ns.MailRecipients and #ns.MailRecipients() or 0
+    if record then
+        bankLine:SetText(("At the mailbox, %s's name is filled in and Send materials mails to them. Press Bank alt for another (or none)."):format(ns.DisplayName(record)))
+    elseif others > 0 then
+        bankLine:SetText("No bank alt on this realm and faction. Press Bank alt to choose one of your characters here.")
+    else
+        bankLine:SetText("No bank alt yet: log in once to another character on this realm and faction, then choose them here.")
+    end
+    padHint:SetText(cursor and "Controller: A changes the row you're on, B closes."
+        or "Controller: D-pad up/down picks a row, right shoulder changes it, B closes.")
     padHint:SetShown(gamepad)
 end
 ns.RefreshOptions = Refresh
@@ -136,7 +157,9 @@ local function Press(index)
     local option = ROWS[index]
     if not option then return end
     chosen = index
-    if option.toggle then option.toggle() else option.action() end
+    if option.toggle then option.toggle()
+    elseif option.step then option.step()
+    else option.action() end
     Refresh()
     if ns.RefreshWindow then ns.RefreshWindow() end
 end
@@ -155,9 +178,18 @@ local function CreateRow(index, y)
     row.chosen = Fill(row, ACCENT_R, ACCENT_G, ACCENT_B, 0.22, "BORDER")
     row.chosen:Hide()
     local label = Label(row, "GameFontHighlight", option.action and "CENTER" or "LEFT")
+    row.label = label
     if option.action then
         Outline(row, 0.45)
         label:SetPoint("CENTER")
+    elseif option.step then
+        -- A choice that steps on with each press: what it is now, and "Change".
+        Outline(row, 0.3)
+        label:SetPoint("LEFT", 12, 0)
+        label:SetPoint("RIGHT", -70, 0)
+        local change = Label(row, "GameFontDisableSmall", "RIGHT")
+        change:SetPoint("RIGHT", -10, 0)
+        change:SetText("Change >")
     else
         local box = CreateFrame("Frame", nil, row)
         box:SetSize(16, 16)
@@ -171,7 +203,8 @@ local function CreateRow(index, y)
         label:SetPoint("LEFT", box, "RIGHT", 10, 0)
         label:SetPoint("RIGHT", -8, 0)
     end
-    label:SetText(option.text)
+    label:SetText(option.label and option.label() or option.text)
+    row.optionIndex = index
     row:SetScript("OnClick", function() Press(index) end)
     rows[index] = row
 end
@@ -189,11 +222,17 @@ local function CreateWindow()
     Outline(window, 0.55)
     tinsert(UISpecialFrames, addonName .. "Options")
     ns.CloseWithPadB(window)
-    -- While it is open the controller's D-pad moves between the rows and the
+    -- The game's controller cursor goes in: the D-pad moves between the
+    -- rows and A presses one. The right shoulder presses the row the cursor
+    -- is on too.
+    ns.PadCursor(window, function(button)
+        if button and button.optionIndex then chosen = button.optionIndex end
+    end)
+    -- Without the game's cursor the D-pad moves between the rows and the
     -- right shoulder button presses one (ahead of the other AltGlance
     -- windows). Not A: the game's loot window uses it.
-    ns.PadKey(window, "PADDUP", function() chosen = math.max(1, chosen - 1); Refresh() end, 3)
-    ns.PadKey(window, "PADDDOWN", function() chosen = math.min(#ROWS, chosen + 1); Refresh() end, 3)
+    ns.PadKey(window, "PADDUP", function() chosen = math.max(1, chosen - 1); Refresh() end, 3, true)
+    ns.PadKey(window, "PADDDOWN", function() chosen = math.min(#ROWS, chosen + 1); Refresh() end, 3, true)
     ns.PadKey(window, "PADRSHOULDER", function() Press(chosen) end, 3)
 
     local header = CreateFrame("Frame", nil, window)
@@ -227,7 +266,7 @@ local function CreateWindow()
     bankLine:SetPoint("TOPLEFT", PAD, y)
     bankLine:SetWidth(WIDTH - PAD * 2)
     bankLine:SetWordWrap(true)
-    y = y - 30
+    y = y - 36
     local more = Label(window, "GameFontDisableSmall")
     more:SetPoint("TOPLEFT", PAD, y)
     more:SetWidth(WIDTH - PAD * 2)

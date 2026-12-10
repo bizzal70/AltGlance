@@ -22,7 +22,7 @@ AltGlance keeps a line on every character on your account and shows them all in 
 | Bags free | Free slots out of total |
 | Last played | How long since you last played them |
 
-On a small screen (a handheld's, say), **Fewer columns** turns itself on the first time the list wouldn't fit (switch it in Options or with `/alts compact`): the list leaves out **Realm**, **Bank alt**, **Last seen in** and **Bags free**, and keeps the rest.
+On a small screen (a handheld's, say), **Fewer columns** turns itself on the first time the list wouldn't fit (switch it in Options or with `/alts compact`): the list leaves out **Realm**, **Bank alt**, **Last seen in** and **Bags free**, and keeps the rest (choose your bank alt with the **Bank alt** row in Options then).
 
 Click a column heading to sort by it; click again to reverse. Sorting by **Faction** puts all your Alliance characters together and all your Horde ones together, highest level first within each. Hover a row for more detail.
 
@@ -104,7 +104,7 @@ Materials a quest in your log asks you to collect stay in your bags too: enough 
 
 ### Your bank alt
 
-Tick their box in the list's **Bank alt** column, press **Make this my bank alt** on the mailbox panel, or type `/alts bank <name>`, and that character's name is filled in on the mailbox's **Send Mail** page whenever its To box is empty, so you never have to type it. It is filled in again after each mail you send. One bank alt per realm and faction; `/alts bank off` clears it. A name you have typed yourself is never replaced. In gamepad mode the game does not allow an addon to type into that box, so there the name is not filled in: use Send on the Send materials panel, which mails straight to your bank alt.
+Tick their box in the list's **Bank alt** column, press the **Bank alt** row in Options (each press moves on to the next of your characters on this realm and faction, then none; it works with **Fewer columns** on, which hides the column), press **Make this my bank alt** on the mailbox panel, or type `/alts bank <name>`, and that character's name is filled in on the mailbox's **Send Mail** page whenever its To box is empty, so you never have to type it. It is filled in again after each mail you send. One bank alt per realm and faction; `/alts bank off` clears it. A name you have typed yourself is never replaced. In gamepad mode the game does not allow an addon to type into that box, so there the name is not filled in: use Send on the Send materials panel, which mails straight to your bank alt.
 
 ## Good to know
 
@@ -115,17 +115,20 @@ Tick their box in the list's **Bank alt** column, press **Make this my bank alt*
 
 ## Controller
 
-With a game controller, while an AltGlance window is open:
+With a game controller, the game's own cursor goes into AltGlance's windows (the list, Options, the profession planner, and the craft plan card once you open it with `/alts plan`): the **D-pad** moves it and **A** presses what it is on. A character's details, a column's full name or an item's holders show as the cursor reaches them, as they would under the mouse. In the list, moving past the last row shown scrolls on to the next; in the planner, a recipe is picked as the cursor reaches it.
 
 | Button | List | Profession planner | Options |
 |---|---|---|---|
+| **D-pad** | Move the cursor | Move the cursor | Move the cursor |
+| **A** | Sort by a heading, tick Bank alt, remove (press twice) | Press the button you're on | Change the row |
 | **B** | Close | Close | Close |
-| **D-pad** up/down | Scroll | Pick a recipe | Pick a row |
-| **D-pad** left/right | | Change profession | |
+| **Y** | | Craft (or Record) | |
 | **Left shoulder** | | Add to plan | |
 | **Right shoulder** | | Craft (or Record) | Change the row |
 
-AltGlance never uses **A**, **X** or **Y**, so they always do their usual jobs. While the loot window is open, and when a fight starts, every button AltGlance borrowed is handed straight back; they are borrowed again once the loot window closes or the fight is over. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. (In combat the game does not let addons change a button, so B goes back to normal when the fight ends.)
+On the mailbox's Send materials panel, **Y** presses Send. If the game's controller menus are off, the D-pad does the old jobs instead: it scrolls the list, picks a recipe (left and right change the profession) and picks a row in Options.
+
+**X** is never used. While the loot window is open, and when a fight starts, every button AltGlance borrowed is handed straight back; they are borrowed again once the loot window closes or the fight is over. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. (In combat the game does not let addons change a button, so B goes back to normal when the fight ends.)
 
 ## Other languages
 

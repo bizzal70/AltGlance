@@ -204,6 +204,37 @@ function ns.ToggleBankAlt(key)
         ns.FillBankAltName()
     end
     if ns.RefreshWindow then ns.RefreshWindow() end
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+-- The Bank alt row in Options: each press makes the next of this realm and
+-- faction's characters the bank alt (by name), and after the last, none.
+-- Quiet: the row shows who it is. Returns the new bank alt's key, or nil.
+function ns.StepBankAlt()
+    Settings()
+    local me = ns.CurrentKey()
+    local mine = me and ns.db.chars[me]
+    if not mine then return end
+    local choices = ns.MailRecipients()
+    if #choices == 0 then
+        ns.Print("No other character on this realm and faction yet: log in to one once, then choose them as your bank alt.")
+        return
+    end
+    local current = ns.BankAlt()
+    local nextKey = choices[1].key
+    if current then
+        for index, choice in ipairs(choices) do
+            if choice.key == current then nextKey = choices[index + 1] and choices[index + 1].key or nil end
+        end
+    end
+    ns.db.bankAlt[Group(me, mine)] = nextKey
+    if nextKey then
+        ns.db.mailTo[me] = nextKey
+        ns.FillBankAltName()
+    end
+    if ns.RefreshWindow then ns.RefreshWindow() end
+    if ns.RefreshOptions then ns.RefreshOptions() end
+    return nextKey
 end
 
 -- Puts the bank alt's name in the Send Mail "To" box, if it is empty.

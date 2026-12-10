@@ -160,10 +160,13 @@ local function PadApply()
     ClearOverrideBindings(padOwner)
     if inFight or lootOpen then return end
     local taken = {}
+    local cursor = ns.PadCursorOn()
     for _, entry in ipairs(padWindows) do
         if entry.window:IsShown() then
             for key, button in pairs(entry.keys) do
-                if not taken[key] then
+                -- With the game's cursor in the window, the D-pad is the
+                -- cursor's: these keys are only for when it isn't there.
+                if not taken[key] and not (cursor and entry.noCursor[key]) then
                     taken[key] = true
                     SetOverrideBinding(padOwner, true, key, "CLICK " .. button .. ":LeftButton")
                 end
@@ -198,15 +201,16 @@ ns.PAD_NEVER = { PAD1 = true, PAD3 = true, PAD4 = true }
 -- Borrows a controller button for a window while it is shown: "PAD2" is B,
 -- "PADLSHOULDER" / "PADRSHOULDER" the shoulder buttons, "PADDUP" and so on
 -- the D-pad. When two open windows want the same button, the one with the
--- higher priority has it.
-function ns.PadKey(window, key, action, priority)
+-- higher priority has it. noCursor: only while the game's controller cursor
+-- can't go into the window (the D-pad keys, which the cursor needs).
+function ns.PadKey(window, key, action, priority, noCursor)
     assert(not ns.PAD_NEVER[key], "AltGlance does not borrow " .. tostring(key))
     local entry
     for _, existing in ipairs(padWindows) do
         if existing.window == window then entry = existing end
     end
     if not entry then
-        entry = { window = window, priority = 0, keys = {} }
+        entry = { window = window, priority = 0, keys = {}, noCursor = {} }
         padWindows[#padWindows + 1] = entry
         window:HookScript("OnShow", function() ns.Try("PadApply", PadApply) end)
         window:HookScript("OnHide", function() ns.Try("PadApply", PadApply) end)
@@ -219,12 +223,120 @@ function ns.PadKey(window, key, action, priority)
     button:EnableMouse(false)
     button:SetScript("OnClick", function() if window:IsShown() then action() end end)
     entry.keys[key] = name
+    entry.noCursor[key] = noCursor and true or nil
     return button
 end
 
 -- The controller's B closes the window, as Escape does.
 function ns.CloseWithPadB(window)
     window.padClose = ns.PadKey(window, "PAD2", function() window:Hide() end)
+end
+
+-- Whether the game's own controller cursor can go into AltGlance's windows
+-- (the game's controller menus are on).
+function ns.PadCursorOn()
+    return ns.DPad ~= nil and ns.DPad.PadUI() and true or false
+end
+
+-- The game's controller cursor goes into the window while it is open
+-- (DPad.lua: A presses, B closes, the D-pad moves between its buttons).
+-- The cursor doesn't hover, so the tooltip the mouse would show comes up as
+-- the cursor arrives on a button, and goes as it leaves. onArrive(button)
+-- is told where the cursor went.
+function ns.PadCursor(window, onArrive)
+    if not ns.DPad or window.padCursor then return end
+    window.padCursor = true
+    ns.DPad.Window(window)
+    local follow = window.SmartNavigationOnSelect
+    local focused
+    local function Leave()
+        local was = focused
+        focused = nil
+        local leave = was and was.GetScript and was:GetScript("OnLeave")
+        if leave then pcall(leave, was) end
+    end
+    window.SmartNavigationOnSelect = function(self, button)
+        if follow then follow(self, button) end
+        if focused ~= button then Leave() end
+        focused = button
+        if onArrive then ns.Try("pad arrive", onArrive, button) end
+        -- A moment later, after anything the game itself does on arrival.
+        local function Enter()
+            if focused ~= button or not (button and button.GetScript and button:IsVisible()) then return end
+            local enter = button:GetScript("OnEnter")
+            if enter then ns.Try("pad tooltip", enter, button) end
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0, Enter) else Enter() end
+    end
+    window:HookScript("OnHide", Leave)
+end
+
+-- The controller was picked up or put down: the D-pad goes to the cursor or
+-- back to AltGlance, and the windows' hints change.
+function ns.OnPadChanged()
+    local function Again()
+        PadApply()
+        if ns.RefreshWindow then ns.RefreshWindow() end
+        if ns.RefreshOptions then ns.RefreshOptions() end
+        if ns.RefreshPlanner then ns.RefreshPlanner() end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.4, function() ns.Try("OnPadChanged", Again) end) else Again() end
+end
+
+-- A list of rows that scrolls: every row is made (one per character or
+-- recipe), inside a scroll frame showing `visible` of them. The game's
+-- controller cursor can then walk off the bottom row onto the next one and
+-- the list follows it (DPad.lua: rows know their list and place, and the
+-- list's Reveal scrolls the row into sight). onScroll(first) is told the
+-- new first row, counted from 0.
+function ns.RowList(parent, width, rowHeight, visible, onScroll)
+    local scroll = CreateFrame("ScrollFrame", nil, parent)
+    scroll:SetSize(width, rowHeight * visible)
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(width, rowHeight)
+    scroll:SetScrollChild(child)
+    local list = { scroll = scroll, child = child, rows = {}, offset = 0, total = 0, visible = visible }
+    function list:SetWidth(value)
+        scroll:SetWidth(value)
+        child:SetWidth(value)
+    end
+    -- Puts a row in its place, as row `index` of the list.
+    function list:Place(row, index)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(index - 1) * rowHeight)
+        row.padList, row.padIndex = self, index
+        self.rows[index] = row
+    end
+    function list:ScrollTo(first)
+        first = math.max(0, math.min(math.max(0, self.total - visible), math.floor(tonumber(first) or 0)))
+        self.offset = first
+        scroll:SetVerticalScroll(first * rowHeight)
+        if onScroll then onScroll(first) end
+    end
+    -- How many rows there are now; keeps the scroll inside them.
+    function list:SetTotal(count)
+        self.total = count
+        child:SetHeight(math.max(1, count) * rowHeight)
+        self:ScrollTo(self.offset)
+    end
+    -- The controller's cursor came to `row`: into sight, with a row to spare
+    -- above or below while there are more that way.
+    function list:Reveal(row)
+        local index = row and row.padIndex
+        if not index then return end
+        if index <= self.offset + 1 then self:ScrollTo(index - 2)
+        elseif index >= self.offset + visible then self:ScrollTo(index + 1 - visible) end
+    end
+    -- The game's cursor can scroll the frame by itself: keep up with it.
+    scroll:SetScript("OnVerticalScroll", function(_, value)
+        if type(value) ~= "number" then return end
+        local first = math.floor(value / rowHeight + 0.5)
+        if first ~= list.offset then
+            list.offset = first
+            if onScroll then onScroll(first) end
+        end
+    end)
+    return list
 end
 
 ---------------------------------------------------------------------------

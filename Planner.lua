@@ -745,6 +745,8 @@ local function RefreshDetail(crafter, entry)
     craft.bg:SetColorTexture(ready and 0.45 or 0.14, ready and 0.30 or 0.11, ready and 0.12 or 0.08, 1)
 end
 
+local CreateRecipeRow   -- below
+
 local function Refresh()
     if not window or not window:IsShown() then return end
     Settings()
@@ -757,6 +759,9 @@ local function Refresh()
     local crafter = Current()
     window.empty:SetShown(crafter == nil)
     window.padHint:SetShown(ns.PadUsed())
+    window.padHint:SetText(ns.PadCursorOn()
+        and "Controller: D-pad moves, a recipe is picked as you reach it.  Left shoulder: add to plan.  Right shoulder: craft.  B: close."
+        or "Controller: D-pad picks a recipe (left/right: profession).  Left shoulder: add to plan.  Right shoulder: craft.  B: close.")
 
     -- Record / Update: the playing character's professions not recorded
     -- yet first; otherwise the profession shown, if it is theirs.
@@ -825,7 +830,8 @@ local function Refresh()
     if not crafter then
         window.crafter:SetText("No recipes recorded yet")
         window.crafter:SetTextColor(0.6, 0.6, 0.6)
-        for _, row in ipairs(rows) do row:Hide() end
+        for _, row in ipairs(rows) do row.entry = nil; row:Hide() end
+        window.recipeList:SetTotal(0)
         RefreshDetail(nil, nil)
         return
     end
@@ -851,9 +857,12 @@ local function Refresh()
         ns.db.plannerViews = ns.db.plannerViews or {}
         ns.db.plannerViews[crafter.key] = { profession = crafter.profession, recipe = selected, offset = offset }
     end
-    for index = 1, ROWS do
+    -- Every recipe has a row, in a list that scrolls (so the controller's
+    -- cursor can walk down it).
+    for index = 1, math.max(#recipes, #rows) do
+        local entry = recipes[index]
         local row = rows[index]
-        local entry = recipes[index + offset]
+        if entry and not row then row = CreateRecipeRow(index) end
         if entry then
             row.entry = entry
             row.name:SetText(entry.recipe.name)
@@ -874,6 +883,9 @@ local function Refresh()
             row:Hide()
         end
     end
+    -- `offset` leads here (a step, a new profession, the saved view).
+    window.recipeList.offset = offset
+    window.recipeList:SetTotal(#recipes)
     window.listEmpty:SetShown(#recipes == 0)
     RefreshDetail(crafter, chosen)
 end
@@ -897,10 +909,11 @@ function ns.PlannerStep(delta)
     Refresh()
 end
 
-local function CreateRecipeRow(index)
-    local row = CreateFrame("Button", nil, window)
+function CreateRecipeRow(index)
+    local row = CreateFrame("Button", nil, window.recipeList.child)
     row:SetSize(LIST_WIDTH - 20, ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", PAD, -(LIST_TOP + (index - 1) * ROW_HEIGHT))
+    window.recipeList:Place(row, index)
+    row.recipeRow = true
     if index % 2 == 0 then Fill(row, 1, 1, 1, 0.03) end
     row.pick = Fill(row, ACCENT_R, ACCENT_G, ACCENT_B, 0.22, "BORDER")
     row.pick:Hide()
@@ -918,6 +931,7 @@ local function CreateRecipeRow(index)
         Refresh()
     end)
     rows[index] = row
+    return row
 end
 
 local function CreateReagentRow(parent, index, top)
@@ -944,6 +958,8 @@ local function CreateReagentRow(parent, index, top)
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- Something the controller's cursor can stop on, for the tooltip.
+    row:SetScript("OnMouseUp", function() end)
     reagentRows[index] = row
 end
 
@@ -966,11 +982,19 @@ local function CreateWindow()
     Outline(window, 0.55)
     tinsert(UISpecialFrames, addonName .. "Planner")
     ns.CloseWithPadB(window)
-    -- While the planner is open the controller drives it (ahead of the list).
-    ns.PadKey(window, "PADDUP", function() ns.PlannerStep(-1) end, 2)
-    ns.PadKey(window, "PADDDOWN", function() ns.PlannerStep(1) end, 2)
-    ns.PadKey(window, "PADDLEFT", function() window.prev:Click() end, 2)
-    ns.PadKey(window, "PADDRIGHT", function() window.next:Click() end, 2)
+    -- The game's controller cursor goes in: every button, the materials (their
+    -- item tooltips), and the recipes, each picked as the cursor reaches it.
+    ns.PadCursor(window, function(button)
+        if button and button.recipeRow and button.entry and button.entry.recipe.name ~= selected then
+            selected, quantity = button.entry.recipe.name, 1
+            Refresh()
+        end
+    end)
+    -- Without the game's cursor, the D-pad drives it (ahead of the list).
+    ns.PadKey(window, "PADDUP", function() ns.PlannerStep(-1) end, 2, true)
+    ns.PadKey(window, "PADDDOWN", function() ns.PlannerStep(1) end, 2, true)
+    ns.PadKey(window, "PADDLEFT", function() window.prev:Click() end, 2, true)
+    ns.PadKey(window, "PADDRIGHT", function() window.next:Click() end, 2, true)
     -- The shoulder buttons, not A, X or Y (the game's loot window uses those):
     -- left adds to the plan, right crafts (or records).
     ns.PadKey(window, "PADLSHOULDER", function() window.add:Click() end, 2)
@@ -1070,11 +1094,16 @@ local function CreateWindow()
     end)
     window.filter:SetPoint("TOPRIGHT", -PAD, y)
 
-    for index = 1, ROWS do CreateRecipeRow(index) end
+    -- The recipes: a row each, ROWS of them in sight at a time.
+    window.recipeList = ns.RowList(window, LIST_WIDTH - 20, ROW_HEIGHT, ROWS, function(first)
+        offset = first
+        if window.scrollBar then window.scrollBar:Update(first, #recipes, ROWS) end
+        if type(ns.db.plannerView) == "table" then ns.db.plannerView.offset = first end
+    end)
+    window.recipeList.scroll:SetPoint("TOPLEFT", PAD, -LIST_TOP)
     -- A scroll bar for the recipes, for a controller or a long list.
     window.scrollBar = ns.CreateScrollBar(window, ROWS * ROW_HEIGHT, function(value)
-        offset = value
-        Refresh()
+        window.recipeList:ScrollTo(value)
     end, 3)
     window.scrollBar:SetPoint("TOPLEFT", PAD + LIST_WIDTH - 16, -LIST_TOP)
     window.listEmpty = Label(window, ns.Font("GameFontDisable"), "CENTER")
@@ -1220,8 +1249,7 @@ local function CreateWindow()
 
     window:EnableMouseWheel(true)
     window:SetScript("OnMouseWheel", function(_, delta)
-        offset = math.max(0, offset - delta * 3)
-        Refresh()
+        window.recipeList:ScrollTo(offset - delta * 3)
     end)
 end
 

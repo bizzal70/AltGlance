@@ -217,6 +217,10 @@ function ns.ShowPlanCard(force)
     card:SetHeight(-y + PAD - 4)
     card:Show()
     ns.FitWindow(card)
+    -- Opened by the player (/alts plan): the game's controller cursor goes
+    -- in from now on (its buttons, B closes). Not on its own at login, where
+    -- it would take the D-pad from someone just starting to play.
+    if force then ns.PadCursor(card) end
     return true
 end
 

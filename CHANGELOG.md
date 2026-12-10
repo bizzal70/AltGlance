@@ -1,5 +1,14 @@
 # AltGlance
 
+## 0.24.0
+
+- **The controller's cursor goes into every AltGlance window:** the list, Options, the profession planner, and the craft plan card when you open it with `/alts plan`. The D-pad moves it and A presses, so the column headings (sort), the Bank alt boxes, the remove x and the buttons at the top can all be reached now. A character's details pop up as the cursor reaches their row, as they would under the mouse.
+- **The list scrolls as you go:** moving the cursor past the last row shown brings the next one into sight.
+- **The planner:** a recipe is picked as the cursor reaches it; the shoulder buttons still add to the plan and craft, and Y still crafts.
+- **Choose your bank alt in Options:** a new **Bank alt** row shows who it is; each press moves on to the next of your characters on this realm and faction, then none. It matches the list's Bank alt boxes, and works with Fewer columns on (which hides that column, so a handheld player couldn't choose one before).
+- **Plainer words:** the list's footer says "Horde on this realm: 6 characters, 123g" (it said "Horde here 6: 123g"), and "Click a heading to sort." only shows for the mouse; with a controller it says what A and B do.
+- **The remove x shows it's waiting:** after the first press it turns red and its tooltip says "Press again to remove", for six seconds.
+
 ## 0.23.5
 
 - **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.

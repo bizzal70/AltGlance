@@ -247,7 +247,7 @@ for _, f in ipairs(Frames()) do
     local text = rawget(f, "__text")
     if text and text:find("Total:", 1, true) then footer = text end
 end
-check(footer and footer:find("Horde here 1: 5s", 1, true) and footer:find("Alliance here 2: 103g", 1, true),
+check(footer and footer:find("Horde on this realm: 1 character, 5s", 1, true) and footer:find("Alliance on this realm: 2 characters, 103g", 1, true),
     "the footer shows each faction's characters and gold on this realm, which cannot cross realms or factions: " .. tostring(footer))
 
 -- Send materials at the mailbox, and the bank alt. Aaron (Alliance) is
@@ -1517,5 +1517,164 @@ do
     ns.PlanCard().clear.__scripts.OnClick(ns.PlanCard().clear)
     check(ns.db.plan == nil and not ns.PlanCard():IsShown(), "Clear plan clears it")
     UnitGUID, ns.db.chars, ns.db.plan = savedGUID, savedChars, savedPlan
+end
+
+-- The game's controller cursor in AltGlance's windows (0.24.0): it goes
+-- into the list, Options, the planner and the plan card; the tooltip comes
+-- up as it reaches a row; walking off the last row shown scrolls the list;
+-- the D-pad is no longer borrowed then (the cursor needs it).
+do
+    local savedGUID, savedChars, savedBank, savedMailTo = UnitGUID, ns.db.chars, ns.db.bankAlt, ns.db.mailTo
+    local savedTimer = C_Timer
+    C_Timer = { After = function(_, fn) AFTERS[#AFTERS + 1] = fn end }
+    AFTERS = {}
+    local function RunAfters() local list = AFTERS; AFTERS = {}; for _, fn in ipairs(list) do fn() end end
+    local handed = {}
+    InputUtil = { IsGamepadUIEnabled = function() return true end }
+    GamepadMode = { FrameControlsManager = {
+        FrameShown = function(_, frame) handed[frame] = true end,
+        FrameHidden = function(_, frame) handed[frame] = nil end,
+    } }
+    check(ns.PadCursorOn(), "the game's controller menus on: the cursor can go into AltGlance's windows")
+
+    -- 20 characters on one realm and faction, so the list is longer than the window.
+    ns.db.chars = {}
+    for i = 1, 20 do
+        ns.db.chars[("Player-77-%04d"):format(i)] = { name = "Char" .. i, fullName = ("Char%d Stone"):format(i),
+            faction = "Alliance", realm = "Stonehold", level = 100 - i, money = i }
+    end
+    ns.db.bankAlt, ns.db.mailTo = {}, {}
+    UnitGUID = function() return "Player-77-0001" end
+    ns.db.sortBy, ns.db.sortDescending = "level", true
+
+    AltGlanceWindow:Hide()
+    ns.ToggleWindow()
+    AltGlanceWindow.__scripts.OnShow(AltGlanceWindow)   -- the stub's Show doesn't run it
+    RunAfters()
+    check(handed[AltGlanceWindow], "opening the list hands it to the game's cursor")
+    local bound = {}
+    SetOverrideBinding = function(_, _, key, command) bound[key] = command end
+    ClearOverrideBindings = function() bound = {} end
+    ns.PadApply()
+    check(bound.PAD2 ~= nil and bound.PADDUP == nil and bound.PADDDOWN == nil,
+        "B still closes the list, and the D-pad is left to the cursor")
+
+    local list = AltGlanceWindow.rowList
+    local rows = list.rows
+    check(#rows == 20 and rows[20]:IsShown() and rows[20].record ~= nil and rows[20].padList == list and rows[20].padIndex == 20,
+        "every character has a row, each knowing its list and place (for the cursor)")
+    check(list.total == 20 and list.offset == 0, "the list starts at the top")
+    local select = AltGlanceWindow.SmartNavigationOnSelect
+    check(type(select) == "function", "the list follows the game's cursor")
+    select(AltGlanceWindow, rows[14])
+    check(list.offset == 1, "the cursor reaching the last row shown scrolls one on: " .. list.offset)
+    select(AltGlanceWindow, rows[20])
+    check(list.offset == 6, "and never past the end: " .. list.offset)
+    select(AltGlanceWindow, rows[7])
+    check(list.offset == 5, "going back up, the row above comes into sight: " .. list.offset)
+    GameTooltip.__owner = nil
+    RunAfters()
+    check(GameTooltip.__owner and GameTooltip.__owner[1] == rows[7], "the row the cursor is on shows its tooltip")
+    local sortHeading
+    for _, f in ipairs(Frames()) do
+        if rawget(f, "column") and f.column.sort == "name" then sortHeading = f end
+    end
+    select(AltGlanceWindow, sortHeading)
+    RunAfters()
+    check(GameTooltip.__owner and GameTooltip.__owner[1] == sortHeading, "and so does a heading")
+
+    -- Controller words in the footer; mouse words for the mouse.
+    ns.padUsed = true
+    ns.RefreshWindow()
+    check(AltGlanceWindow.hint:GetText():find("A on a heading", 1, true) ~= nil, "a controller player is told A sorts")
+    ns.padUsed, ns.db.lastPad = false, nil
+    ns.RefreshWindow()
+    check(AltGlanceWindow.hint:GetText() == "Click a heading to sort.", "a mouse player is told to click")
+
+    -- The remove x turns red and says so while it waits for the second press.
+    local clockNow = 5000
+    local savedGetTime = GetTime
+    GetTime = function() return clockNow end
+    local victim = rows[5]
+    local victimKey = victim.record.key
+    victim.remove.__scripts.OnClick(victim.remove)
+    check(victim.remove.armed:IsShown(), "after one press the x turns red")
+    GameTooltip.__owner = nil
+    local tipLines = {}
+    local addLine = GameTooltip.AddLine
+    rawset(GameTooltip, "AddLine", function(_, text) tipLines[#tipLines + 1] = text end)
+    victim.remove.__scripts.OnEnter(victim.remove)
+    check(tipLines[1] == "Press again to remove", "and its tooltip says press again: " .. tostring(tipLines[1]))
+    clockNow = clockNow + 7
+    ns.RefreshWindow()
+    check(not victim.remove.armed:IsShown(), "after six seconds it is back to normal")
+    tipLines = {}
+    victim.remove.__scripts.OnEnter(victim.remove)
+    check(tipLines[1] == "Remove from the list", "and so is its tooltip")
+    rawset(GameTooltip, "AddLine", addLine)
+    victim.remove.__scripts.OnClick(victim.remove)
+    victim.remove.__scripts.OnClick(victim.remove)
+    check(ns.db.chars[victimKey] == nil and list.total == 19, "two presses in a row still remove the character")
+
+    -- Options: the Bank alt row steps through this realm and faction's characters.
+    AltGlanceOptions:Hide()
+    ns.ToggleOptions()
+    AltGlanceOptions.__scripts.OnShow(AltGlanceOptions)
+    RunAfters()
+    check(handed[AltGlanceOptions], "Options is handed to the game's cursor too")
+    ns.PadApply()
+    check(bound.PADRSHOULDER ~= nil and bound.PADDUP == nil, "in Options the right shoulder still presses, the D-pad is the cursor's")
+    local bankRow
+    for index, row in ipairs(ns.OPTION_ROWS) do
+        if row.step then bankRow = index end
+    end
+    check(bankRow ~= nil and ns.OPTION_ROWS[bankRow].label() == "Bank alt: none", "Options has a Bank alt row, none to begin with")
+    local choices = ns.MailRecipients()
+    ns.PressOption(bankRow)
+    check(ns.BankAlt() == choices[1].key and ns.IsBankAlt(choices[1].key), "pressing it makes the first character the bank alt")
+    check(ns.OPTION_ROWS[bankRow].label() == "Bank alt: " .. ns.DisplayName(choices[1].record), "and the row says who")
+    local ticked
+    for _, row in ipairs(rows) do
+        if row.record and row.record.key == choices[1].key then ticked = row.bank.tick:IsShown() end
+    end
+    check(ticked, "the list's Bank alt box is ticked to match")
+    ns.PressOption(bankRow)
+    check(ns.BankAlt() == choices[2].key, "the next press, the next character")
+    for _ = 3, #choices + 1 do ns.PressOption(bankRow) end
+    check(ns.BankAlt() == nil and ns.OPTION_ROWS[bankRow].label() == "Bank alt: none", "after the last, none")
+    ns.ToggleBankAlt(choices[3].key)
+    check(ns.OPTION_ROWS[bankRow].label():find(ns.DisplayName(choices[3].record), 1, true) ~= nil,
+        "ticking a box in the list changes the row too")
+    -- On a character with nobody to mail, the row says how to get one.
+    ns.db.chars = { ["Player-77-0001"] = { name = "Lonely", fullName = "Lonely One", faction = "Alliance", realm = "Stonehold" } }
+    ns.PressOption(bankRow)
+    check(printed[#printed]:find("log in to one once", 1, true) ~= nil, "with nobody to choose, it says how to get one: " .. tostring(printed[#printed]))
+    AltGlanceOptions:Hide()
+
+    -- The plan card takes the cursor only when the player opens it.
+    check(ns.PlanCard() and not rawget(ns.PlanCard(), "padCursor"), "the plan card shown at login leaves the cursor alone")
+
+    -- The planner: the cursor reaching a recipe picks it; the D-pad is the cursor's.
+    UnitGUID, ns.db.chars = savedGUID, savedChars
+    if AltGlancePlanner:IsShown() then AltGlancePlanner:Hide() end
+    ns.TogglePlanner()
+    ns.PadApply()
+    check(bound.PADLSHOULDER ~= nil and bound.PADDUP == nil and bound.PADDLEFT == nil,
+        "in the planner the shoulder buttons still add and craft, the D-pad is the cursor's")
+    check(AltGlancePlanner.padHint:GetText():find("picked as you reach it", 1, true) ~= nil, "and its controller line says so")
+    local recipeRows = AltGlancePlanner.recipeList.rows
+    local target
+    for _, row in ipairs(recipeRows) do
+        if row.entry and not row.pick:IsShown() then target = row end
+    end
+    check(target ~= nil, "the planner has recipe rows to walk")
+    AltGlancePlanner.SmartNavigationOnSelect(AltGlancePlanner, target)
+    check(target.pick:IsShown(), "the cursor reaching a recipe picks it")
+    AltGlancePlanner:Hide()
+
+    AltGlanceWindow:Hide()
+    ns.PadApply()
+    InputUtil, GamepadMode, C_Timer, GetTime = nil, nil, savedTimer, savedGetTime
+    UnitGUID, ns.db.chars, ns.db.bankAlt, ns.db.mailTo = savedGUID, savedChars, savedBank, savedMailTo
 end
 

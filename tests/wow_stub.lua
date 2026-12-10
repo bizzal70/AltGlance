@@ -12,6 +12,7 @@ local function Stub()
         if type(k) ~= "string" or not k:match("^%u") then return nil end
         local f
         if k == "SetScript" then f = function(self, ev, fn) self.__scripts[ev] = fn end
+        elseif k == "GetScript" then f = function(self, ev) return self.__scripts[ev] end
         elseif k == "HookScript" then f = function(self, ev, fn)
             local previous = self.__scripts[ev]
             self.__scripts[ev] = previous and function(...) previous(...); fn(...) end or fn

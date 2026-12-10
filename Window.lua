@@ -43,10 +43,10 @@ local function Width()
 end
 local HEIGHT = HEADER_HEIGHT + HEADING_HEIGHT + ROW_HEIGHT * VISIBLE_ROWS + FOOTER_HEIGHT + 8
 
-local window, footerLabel, emptyLabel, scrollBar
+local window, footerLabel, footerHint, emptyLabel, scrollBar
+local rowList   -- the scrolling list of rows (ns.RowList), one row per character
 local laidOut   -- the compactList setting the columns were last placed for
 local rows, headings = {}, {}
-local offset = 0
 local list = {}
 -- The character whose remove button was pressed once, and when.
 local armedKey, armedAt
@@ -253,9 +253,9 @@ local function PlaceRow(row)
 end
 
 local function CreateRow(index)
-    local row = CreateFrame("Button", nil, window)
+    local row = CreateFrame("Button", nil, rowList.child)
     row:SetSize(Width() - PADDING * 2 - SCROLL_WIDTH, ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", PADDING, -(HEADER_HEIGHT + HEADING_HEIGHT + (index - 1) * ROW_HEIGHT))
+    rowList:Place(row, index)
     if index % 2 == 0 then
         Fill(row, 1, 1, 1, 0.03)
     end
@@ -321,28 +321,45 @@ local function CreateRow(index)
     local remove = CreateFrame("Button", nil, row)
     remove:SetSize(REMOVE_WIDTH - 4, ROW_HEIGHT - 6)
     remove:SetPoint("RIGHT", -2, 0)
+    -- Red while it waits for the second press.
+    remove.armed = Fill(remove, 0.8, 0.15, 0.15, 0.75, "BORDER")
+    remove.armed:Hide()
     local removeHover = remove:CreateTexture(nil, "HIGHLIGHT")
     removeHover:SetAllPoints()
     removeHover:SetColorTexture(0.9, 0.2, 0.2, 0.45)
     local removeLabel = Label(remove, ns.Font("GameFontDisableSmall"), "CENTER")
     removeLabel:SetPoint("CENTER")
     removeLabel:SetText("x")
-    remove:SetScript("OnClick", function()
+    remove.label = removeLabel
+    remove:SetScript("OnClick", function(self)
         local record = row.record
         if not record then return end
         if armedKey == record.key and GetTime() - armedAt < 6 then
             armedKey = nil
+            GameTooltip:Hide()
             ns.Print(("Removed %s from the list."):format(ns.Forget(record.key)))
             ns.RefreshWindow()
         else
             armedKey, armedAt = record.key, GetTime()
             ns.Print(("Press the x again to remove %s from the list."):format(ns.DisplayName(record)))
+            ns.RefreshWindow()
+            -- The tooltip says so too, and the x goes back to normal after
+            -- six seconds.
+            local onEnter = self:GetScript("OnEnter")
+            if onEnter and GameTooltip:IsOwned(self) then onEnter(self) end
+            if C_Timer and C_Timer.After then C_Timer.After(6.1, function() ns.RefreshWindow() end) end
         end
     end)
     remove:SetScript("OnEnter", function(self)
+        local record = row.record
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine("Remove from the list", 1, 1, 1)
-        GameTooltip:AddLine("For a character you no longer have. Press twice.", 0.7, 0.7, 0.7)
+        if record and armedKey == record.key and GetTime() - armedAt < 6 then
+            GameTooltip:AddLine("Press again to remove", 1, 0.35, 0.3)
+            GameTooltip:AddLine(("%s goes from the list (they come back if you log in to them)."):format(ns.DisplayName(record)), 0.8, 0.8, 0.8, true)
+        else
+            GameTooltip:AddLine("Remove from the list", 1, 1, 1)
+            GameTooltip:AddLine("For a character you no longer have. Press twice.", 0.7, 0.7, 0.7)
+        end
         GameTooltip:Show()
     end)
     remove:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -367,6 +384,7 @@ local function Layout()
         heading:SetShown(Shown(column))
         if Shown(column) then x = x + column.width + COLUMN_GAP end
     end
+    rowList:SetWidth(Width() - PADDING * 2 - SCROLL_WIDTH)
     for _, row in pairs(rows) do PlaceRow(row) end
     if window:IsShown() then ns.FitWindow(window) end
 end
@@ -375,11 +393,9 @@ local function Refresh()
     if laidOut ~= (ns.db.compactList and true or false) then Layout() end
     local total
     list, total = ns.Characters()
-    offset = math.min(offset, math.max(0, #list - VISIBLE_ROWS))
-    scrollBar:Update(offset, #list, VISIBLE_ROWS)
 
-    for index = 1, VISIBLE_ROWS do
-        local record = list[index + offset]
+    for index = 1, math.max(#list, #rows) do
+        local record = list[index]
         local row = rows[index]
         if record then
             row = row or CreateRow(index)
@@ -403,11 +419,16 @@ local function Refresh()
             -- The character being played cannot be removed; it would only
             -- be recorded again straight away.
             row.remove:SetShown(not record.isCurrent)
+            local armed = armedKey == record.key and GetTime() - armedAt < 6
+            row.remove.armed:SetShown(armed)
+            row.remove.label:SetTextColor(1, armed and 1 or 0.5, armed and 1 or 0.5)
             row:Show()
         elseif row then
+            row.record = nil
             row:Hide()
         end
     end
+    rowList:SetTotal(#list)
 
     -- An arrow on the heading the list is sorted by.
     for _, heading in ipairs(headings) do
@@ -443,10 +464,15 @@ local function Refresh()
     local text = ("%d character%s      Total: %s"):format(#list, #list == 1 and "" or "s", MoneyText(total))
     for _, key in ipairs({ "Horde", "Alliance" }) do
         if count[key] then
-            text = text .. ("      |T%s:0|t %s here %d: %s"):format(FACTIONS[key].icon, key, count[key], MoneyText(gold[key]))
+            text = text .. ("      |T%s:0|t %s on this realm: %d character%s, %s"):format(FACTIONS[key].icon, key,
+                count[key], count[key] == 1 and "" or "s", MoneyText(gold[key]))
         end
     end
     footerLabel:SetText(text)
+    -- Mouse words for the mouse, controller words for a controller.
+    footerHint:SetText(not ns.PadUsed() and "Click a heading to sort."
+        or ns.PadCursorOn() and "A on a heading sorts by it.  B closes."
+        or "D-pad scrolls.  B closes.")
 end
 
 local function SortBy(key)
@@ -457,8 +483,8 @@ local function SortBy(key)
         ns.db.sortBy = key
         ns.db.sortDescending = not (key == "name" or key == "zone" or key == "faction" or key == "realmType")
     end
-    offset = 0
     Refresh()
+    rowList:ScrollTo(0)
 end
 
 local function CreateWindow()
@@ -483,9 +509,20 @@ local function CreateWindow()
     -- Lets Escape close the window.
     tinsert(UISpecialFrames, addonName .. "Window")
     ns.CloseWithPadB(window)
-    -- The controller's D-pad scrolls the list (the planner has it while open).
-    ns.PadKey(window, "PADDUP", function() offset = math.max(0, offset - 1); Refresh() end, 1)
-    ns.PadKey(window, "PADDDOWN", function() offset = offset + 1; Refresh() end, 1)
+    -- The rows, one per character, scrolling inside the window.
+    rowList = ns.RowList(window, Width() - PADDING * 2 - SCROLL_WIDTH, ROW_HEIGHT, VISIBLE_ROWS, function(first)
+        if scrollBar then scrollBar:Update(first, rowList.total, VISIBLE_ROWS) end
+    end)
+    rowList.scroll:SetPoint("TOPLEFT", PADDING, -(HEADER_HEIGHT + HEADING_HEIGHT))
+    window.rowList = rowList
+    -- The game's controller cursor goes in: rows (their tooltips), headings,
+    -- the Bank alt boxes, the remove x and the buttons at the top. Walking
+    -- past the last row shown scrolls the list.
+    ns.PadCursor(window)
+    -- Without the game's cursor, the D-pad scrolls the list (the planner
+    -- has it while open).
+    ns.PadKey(window, "PADDUP", function() rowList:ScrollTo(rowList.offset - 1) end, 1, true)
+    ns.PadKey(window, "PADDDOWN", function() rowList:ScrollTo(rowList.offset + 1) end, 1, true)
 
     local header = CreateFrame("Frame", nil, window)
     header:SetPoint("TOPLEFT", 1, -1)
@@ -564,7 +601,9 @@ local function CreateWindow()
         heading:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(column.label, 1, 1, 1)
-            if column.sort then GameTooltip:AddLine("Click to sort by this; again to reverse.", 0.8, 0.8, 0.8) end
+            if column.sort then
+                GameTooltip:AddLine((ns.PadUsed() and "Press" or "Click") .. " to sort by this; again to reverse.", 0.8, 0.8, 0.8)
+            end
             GameTooltip:Show()
         end)
         heading:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -583,19 +622,18 @@ local function CreateWindow()
     Fill(footer, 0, 0, 0, 0.35)
     footerLabel = Label(footer, ns.Font("GameFontHighlight"))
     footerLabel:SetPoint("LEFT", PADDING, 0)
-    local hint = Label(footer, ns.Font("GameFontDisableSmall"), "RIGHT")
-    hint:SetPoint("RIGHT", -PADDING, 0)
-    hint:SetText("Click a heading to sort.")
+    footerHint = Label(footer, ns.Font("GameFontDisableSmall"), "RIGHT")
+    footerHint:SetPoint("RIGHT", -PADDING, 0)
+    footerHint:SetText("Click a heading to sort.")
+    window.hint = footerHint
 
     window:EnableMouseWheel(true)
     window:SetScript("OnMouseWheel", function(_, delta)
-        offset = math.max(0, offset - delta)
-        Refresh()
+        rowList:ScrollTo(rowList.offset - delta)
     end)
     -- A scroll bar too, for a controller or a list longer than the window.
     scrollBar = ns.CreateScrollBar(window, ROW_HEIGHT * VISIBLE_ROWS, function(value)
-        offset = value
-        Refresh()
+        rowList:ScrollTo(value)
     end)
     scrollBar:SetPoint("TOPRIGHT", -PADDING, -(HEADER_HEIGHT + HEADING_HEIGHT))
     window.scrollBar = scrollBar
