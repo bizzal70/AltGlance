@@ -1429,11 +1429,22 @@ do
         local item = INBOX[mail] and INBOX[mail][slot]
         if item then return "item", item[1], 1, item[2] end
     end
-    Fire("MAIL_INBOX_UPDATE")
+    -- 0.24.1: a burst of updates is read once, after the last of them.
+    local reads, realRead = 0, ns.ReadInbox
+    ns.ReadInbox = function(...) reads = reads + 1; return realRead(...) end
+    Fire("MAIL_INBOX_UPDATE"); Fire("MAIL_INBOX_UPDATE"); Fire("MAIL_INBOX_UPDATE")
+    check(reads == 0 and me.mailItems[2589] == 99, "an inbox update doesn't read the mailbox at once")
+    RunTimers()
+    check(reads == 1, "a burst of three updates reads the mailbox once, not " .. reads .. " times")
     check(me.mailItems[2589] == 16 and me.mailItems[4306] == 2 and me.mailSeen == clock, "opening the mailbox reads what's waiting")
     INBOX = {}
     Fire("MAIL_INBOX_UPDATE")
-    check(next(me.mailItems) == nil, "and taking it all out leaves nothing in the mail")
+    Fire("MAIL_CLOSED")
+    RunTimers()
+    check(reads == 1 and me.mailItems[2589] == 16, "closing the mailbox drops a waiting read instead of reading an inbox the game may have emptied")
+    Fire("MAIL_INBOX_UPDATE"); RunTimers()
+    check(reads == 2 and next(me.mailItems) == nil, "with the mailbox open, taking it all out leaves nothing in the mail")
+    ns.ReadInbox = realRead
     to.mailItems = nil
     GetInboxNumItems, GetInboxItem = nil, nil
 end
@@ -1613,8 +1624,12 @@ do
     check(tipLines[1] == "Remove from the list", "and so is its tooltip")
     rawset(GameTooltip, "AddLine", addLine)
     victim.remove.__scripts.OnClick(victim.remove)
+    local beforeRemove = #printed
     victim.remove.__scripts.OnClick(victim.remove)
     check(ns.db.chars[victimKey] == nil and list.total == 19, "two presses in a row still remove the character")
+    local said = tostring(printed[beforeRemove + 1])
+    check(said:find("Removed .+ from the list%.") and said:find("log in to them once", 1, true),
+        "chat says who was removed and how to bring them back: " .. said)
 
     -- Options: the Bank alt row steps through this realm and faction's characters.
     AltGlanceOptions:Hide()

@@ -337,7 +337,7 @@ local function CreateRow(index)
         if armedKey == record.key and GetTime() - armedAt < 6 then
             armedKey = nil
             GameTooltip:Hide()
-            ns.Print(("Removed %s from the list."):format(ns.Forget(record.key)))
+            ns.Print(ns.RemovedText(ns.Forget(record.key)))
             ns.RefreshWindow()
         else
             armedKey, armedAt = record.key, GetTime()

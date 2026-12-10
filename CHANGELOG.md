@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.24.1
+
+- **Taking mail is smoother:** the game sends a burst of mailbox updates for each mail you open or take from, and AltGlance read the whole mailbox for every one of them. It now reads it once, just after the last update.
+- **Removing a character says how to undo it:** chat now says "Removed <name> from the list. To bring them back, log in to them once." (from the x in the list and from `/alts forget`).
+
 ## 0.24.0
 
 - **The controller's cursor goes into every AltGlance window:** the list, Options, the profession planner, and the craft plan card when you open it with `/alts plan`. The D-pad moves it and A presses, so the column headings (sort), the Bank alt boxes, the remove x and the buttons at the top can all be reached now. A character's details pop up as the cursor reaches their row, as they would under the mouse.

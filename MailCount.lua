@@ -88,8 +88,35 @@ if hooksecurefunc and SendMail then
     end)
 end
 
+-- The game sends MAIL_INBOX_UPDATE in bursts (several per mail taken, and a
+-- run of them as the mailbox fills in), and each read walks every slot of
+-- every mail. So the read waits until the updates stop: one read, a moment
+-- after the last of them. Each update bumps `inboxWait`; a timer only reads
+-- if no newer update came after it. Closing the mailbox drops a read that is
+-- still waiting: the game may have let go of the inbox by then, and reading
+-- an empty one would wipe the count. At worst the last item taken in the
+-- final moment still shows as in the mail until the next visit.
+local INBOX_DELAY = 0.3
+local inboxWait = 0        -- bumped by each update; a timer that sees a newer number stands down
+local inboxPending = false -- a read is waiting
+
+local function ReadInboxNow()
+    inboxPending = false
+    ns.Try("ReadInbox", ns.ReadInbox)
+end
+
+function ns.QueueInboxRead()
+    if not (C_Timer and C_Timer.After) then return ReadInboxNow() end
+    inboxWait = inboxWait + 1
+    inboxPending = true
+    local mine = inboxWait
+    C_Timer.After(INBOX_DELAY, function()
+        if mine == inboxWait and inboxPending then ReadInboxNow() end
+    end)
+end
+
 local events = CreateFrame("Frame")
-for _, event in ipairs({ "MAIL_SEND_INFO_UPDATE", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "MAIL_INBOX_UPDATE", "MAIL_SHOW" }) do
+for _, event in ipairs({ "MAIL_SEND_INFO_UPDATE", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "MAIL_INBOX_UPDATE", "MAIL_SHOW", "MAIL_CLOSED" }) do
     pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function(_, event)
@@ -102,7 +129,9 @@ events:SetScript("OnEvent", function(_, event)
         pending, lastAttached = nil, {}
     elseif event == "MAIL_FAILED" then
         pending = nil
+    elseif event == "MAIL_CLOSED" then
+        inboxPending = false
     else
-        ns.Try("ReadInbox", ns.ReadInbox)
+        ns.QueueInboxRead()
     end
 end)

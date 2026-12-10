@@ -760,6 +760,12 @@ function ns.Forget(key)
     return ns.DisplayName(record)
 end
 
+-- What chat says after a removal: who went, and how to get them back (there
+-- is no undo button; logging in to them makes a fresh record).
+function ns.RemovedText(name)
+    return ("Removed %s from the list. To bring them back, log in to them once."):format(tostring(name))
+end
+
 -- Whether a character is on the side of the one being played: the same
 -- realm and faction (nothing crosses realms or factions in Forever).
 function ns.OnMySide(key, record)
@@ -849,7 +855,7 @@ SlashCmdList.ALTGLANCE = function(msg)
         elseif key == ns.CurrentKey() then
             ns.Print("That is the character you are playing; their record would only come straight back.")
         else
-            ns.Print(("Removed %s from the list."):format(ns.Forget(key)))
+            ns.Print(ns.RemovedText(ns.Forget(key)))
             ns.RefreshWindow()
         end
     else
