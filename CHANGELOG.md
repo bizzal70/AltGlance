@@ -1,5 +1,11 @@
 # AltGlance
 
+## 0.24.2
+
+- Under the hood: the shared controller cursor (DPad.lua) is now the same in every addon of the suite.
+- Under the hood: README refreshed: the Controller section says what Y presses (Craft or Record in the planner, Send on the Send materials panel) and when it's borrowed; "More from this author" list refreshed.
+- Under the hood: when something inside the addon goes wrong, the error log keeps every answer the code was giving back (a function returning a gap, like 1, nil, 3, lost the 3).
+
 ## 0.24.1
 
 - **Taking mail is smoother:** the game sends a burst of mailbox updates for each mail you open or take from, and AltGlance read the whole mailbox for every one of them. It now reads it once, just after the last update.
