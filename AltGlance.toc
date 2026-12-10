@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: AltGlance
-## Notes: All your characters at a glance: level, gold, where they are, rested experience, professions and bag space, which character holds an item, a profession planner, and mails materials to your bank alt. Type /alts.
+## Notes: All your characters at a glance: level, gold, where they are, rested experience, professions and bag space, reputations, profession cooldowns and lockouts, which character holds an item, a profession planner, and mails materials to your bank alt. Type /alts.
 ## Author: bizzal70
-## Version: 0.24.2
+## Version: 0.25.0
 ## X-Curse-Project-ID: 1792308
 ## SavedVariables: AltGlanceDB
 ## IconTexture: Interface\Icons\INV_Misc_GroupLooking
@@ -18,6 +18,8 @@ MailCount.lua
 Planner.lua
 PlanCard.lua
 Cooldowns.lua
+Reputation.lua
+Pages.lua
 Rested.lua
 Options.lua
 MinimapButton.lua

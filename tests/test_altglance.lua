@@ -1332,7 +1332,7 @@ do
     Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 18560)
     Run()
     local mine = ns.CharacterCooldowns(key)
-    check(#mine == 1 and mine[1].name == "Mooncloth" and not mine[1].ready and mine[1].text == "4 days 0 h",
+    check(#mine == 1 and mine[1].name == "Mooncloth" and not mine[1].ready and mine[1].text == "4 days",
         "crafting Mooncloth notes when it's ready again: " .. tostring(mine[1] and mine[1].text))
     Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 133)
     Run()
@@ -1350,18 +1350,20 @@ do
     -- The list's tooltip, and the ready marker.
     clock = clock + 3 * 3600
     local before = #printed
-    check(ns.AnnounceReady() == 1 and printed[#printed]:find("Ready to craft: Transmute: Mithril to Truesilver on", 1, true),
+    ns.cooldownAnnounced = false
+    check(ns.AnnounceReady() == 1 and printed[#printed]:find("Transmute: Mithril to Truesilver is ready on " .. ns.DisplayName(ns.db.chars[key]) .. ".", 1, true),
         "once it's ready, chat says so: " .. tostring(printed[#printed]))
-    check(ns.AnnounceReady() == 0, "only once")
+    check(ns.AnnounceReady() == 0 and #printed == before + 1, "only once a session")
     local lines = ns.CharacterCooldowns(key)
     check(lines[1].ready and lines[1].text == "ready" and lines[2].name == "Mooncloth", "ready ones come first in a character's list")
-    SlashCmdList.ALTGLANCE("cd")
-    check(printed[#printed]:find("Mooncloth", 1, true), "/alts cd lists them all")
+    SlashCmdList.ALTGLANCE("cd list")
+    check(printed[#printed]:find("Mooncloth in 3 days 21 hours", 1, true), "/alts cd list prints them all: " .. tostring(printed[#printed]))
 
     -- Mooncloth crafted on another character shows on theirs.
     clock = clock + 4 * 86400
     check(#ns.AllCooldowns() == 2 and ns.CooldownText(ns.AllCooldowns()[2].ready) == "ready", "time passing makes them ready")
     ns.db.cooldownAlert = false
+    ns.cooldownAnnounced = false
     check(ns.AnnounceReady() == 0, "the login line can be turned off in the options")
     ns.db.cooldownAlert = nil
     C_TradeSkillUI = nil
@@ -1691,5 +1693,329 @@ do
     ns.PadApply()
     InputUtil, GamepadMode, C_Timer, GetTime = nil, nil, savedTimer, savedGetTime
     UnitGUID, ns.db.chars, ns.db.bankAlt, ns.db.mailTo = savedGUID, savedChars, savedBank, savedMailTo
+end
+
+-- 0.25.0: the Reputation page.
+do
+    local savedGUID, savedChars, savedTimer = UnitGUID, ns.db.chars, C_Timer
+    local timers = {}
+    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local function Run() local list = timers; timers = {}; for _, fn in ipairs(list) do fn() end end
+    FACTION_STANDING_LABEL5, FACTION_STANDING_LABEL6, FACTION_STANDING_LABEL7, FACTION_STANDING_LABEL8 =
+        "Friendly", "Honored", "Revered", "Exalted"
+    FACTION_BAR_COLORS = { [5] = { r = 0, g = 0.6, b = 0.1 }, [6] = { r = 0, g = 0.6, b = 0.1 },
+        [7] = { r = 0, g = 0.6, b = 0.1 }, [8] = { r = 0, g = 0.6, b = 0.1 } }
+    ns.db.chars = {
+        ["Player-50-0001"] = { name = "Repone", fullName = "Repone Stone", classFile = "MAGE", faction = "Alliance" },
+        ["Player-50-0002"] = { name = "Reptwo", fullName = "Reptwo Stone", classFile = "PRIEST", faction = "Alliance" },
+        ["Player-50-0003"] = { name = "Repnone", fullName = "Repnone Stone", classFile = "ROGUE", faction = "Alliance" },
+    }
+    ns.db.reps, ns.db.repOrder = nil, nil
+    UnitGUID = function() return "Player-50-0001" end
+
+    -- Retail's C_Reputation, with headers that fold like the game's: a
+    -- folded header's rows aren't listed at all.
+    local MODEL = {
+        { name = "Classic", isHeader = true, collapsed = true },
+        { name = "Stormwind", factionID = 72, reaction = 6, low = 9000, high = 21000, value = 12200, under = 1 },
+        { name = "Ironforge", factionID = 47, reaction = 5, low = 3000, high = 9000, value = 4000, under = 1 },
+        { name = "Other", isHeader = true, collapsed = false },
+        { name = "Wintersaber Trainers", factionID = 589, reaction = 4, low = 0, high = 3000, value = 100, under = 4 },
+    }
+    local function Visible()
+        local list = {}
+        for i, entry in ipairs(MODEL) do
+            if entry.isHeader or not MODEL[entry.under].collapsed then list[#list + 1] = entry end
+        end
+        return list
+    end
+    local expands, collapses = 0, 0
+    C_Reputation = {
+        GetNumFactions = function() return #Visible() end,
+        GetFactionDataByIndex = function(index)
+            local e = Visible()[index]
+            if not e then return nil end
+            return { name = e.name, factionID = e.factionID or 0, isHeader = e.isHeader or false, isHeaderWithRep = false,
+                isCollapsed = e.collapsed or false, reaction = e.reaction or 0, currentReactionThreshold = e.low or 0,
+                nextReactionThreshold = e.high or 0, currentStanding = e.value or 0 }
+        end,
+        ExpandAllFactionHeaders = function() expands = expands + 1; for _, e in ipairs(MODEL) do if e.isHeader then e.collapsed = false end end end,
+        CollapseFactionHeader = function(index) collapses = collapses + 1; Visible()[index].collapsed = true end,
+    }
+    check(ns.RepAPI() == "modern", "the Retail reputation API is used when the client has it")
+    local read = ns.ReadReputation()
+    local mine = ns.db.reps["Player-50-0001"].factions
+    check(read == 3 and mine[72] and mine[47] and mine[589], "every faction is read, also under a folded header: " .. tostring(read))
+    check(mine[72].label == "Honored" and mine[72].cur == 3200 and mine[72].max == 12000 and mine[72].header == "Classic",
+        "with the game's standing name, progress through it and its header")
+    check(MODEL[1].collapsed == true and MODEL[4].collapsed == false and expands == 1 and collapses == 1,
+        "the header the player had folded is folded back up; the open one stays open")
+    -- Nothing folded: nothing opened or folded.
+    MODEL[1].collapsed = false
+    ns.ReadReputation()
+    check(expands == 1 and collapses == 1, "with every header open, the list is just read")
+    -- The game's own reputation window is open: its headers are left alone,
+    -- and what can't be seen keeps what was known.
+    MODEL[1].collapsed = true
+    ReputationFrame = CreateFrame("Frame")
+    MODEL[5].value = 200
+    ns.ReadReputation()
+    check(expands == 1 and mine[72] and mine[589].cur == 200, "while the game's reputation window is open, only the open rows are read")
+    ReputationFrame = nil
+    IN_COMBAT = true
+    check(ns.ReadReputation() == nil, "nothing is read in a fight")
+    IN_COMBAT = false
+    -- AltGlance's own unfolding fires UPDATE_FACTION: not read again for that.
+    ns.ReadReputation()
+    Fire("UPDATE_FACTION")
+    check(#timers == 0, "the game's answer to AltGlance's own unfolding isn't taken for a change")
+    -- UPDATE_FACTION is read a few seconds later, once for a burst.
+    local savedGetTime = GetTime
+    GetTime = function() return 99999 end
+    Fire("UPDATE_FACTION"); Fire("UPDATE_FACTION")
+    GetTime = savedGetTime
+    check(#timers == 1, "a burst of reputation changes is read once, a moment later")
+    Run()
+
+    -- The older API (GetNumFactions / GetFactionInfo), on another character.
+    C_Reputation = nil
+    UnitGUID = function() return "Player-50-0002" end
+    local LEGACY = {
+        { "Classic", true, false },
+        { "Stormwind", false, false, 8, 42000, 42999, 42999, 72 },
+        { "Ironforge", false, false, 4, 0, 3000, 1500, 47 },
+    }
+    GetNumFactions = function() return #LEGACY end
+    GetFactionInfo = function(i)
+        local e = LEGACY[i]
+        -- name, description, standingID, barMin, barMax, barValue, atWar, canToggle, isHeader, isCollapsed, hasRep, isWatched, isChild, factionID
+        return e[1], "", e[4] or 0, e[5] or 0, e[6] or 0, e[7] or 0, false, false, e[2], e[3], false, false, false, e[8]
+    end
+    check(ns.RepAPI() == "legacy", "without it, the older reputation API")
+    check(ns.ReadReputation() == 2 and ns.db.reps["Player-50-0002"].factions[72].label == "Exalted",
+        "the older API is read too")
+
+    -- Best per faction.
+    local list = ns.ReputationList("all")
+    local byName = {}
+    for _, f in ipairs(list) do byName[f.name] = f end
+    check(byName.Stormwind.best.key == "Player-50-0002" and #byName.Stormwind.chars == 2,
+        "Stormwind: the Exalted character is best, both listed")
+    check(byName.Ironforge.best.key == "Player-50-0001", "Ironforge: Friendly beats Neutral")
+    check(byName["Wintersaber Trainers"] and #byName["Wintersaber Trainers"].chars == 1,
+        "a faction only one character has met lists only them; nobody else is made up")
+    check(list[1].header == "Classic" and list[#list].name == "Wintersaber Trainers", "in the game's order, by header")
+    UnitGUID = function() return "Player-50-0001" end
+    local onlyMe = ns.ReputationList("me")
+    check(#onlyMe == 3 and onlyMe[1].best.key == "Player-50-0001", "This character: only theirs")
+
+    -- The page, by slash command (opening it reads the character being
+    -- played again; no reputation API here, so what's saved stays).
+    local legacyCount, legacyInfo = GetNumFactions, GetFactionInfo
+    GetNumFactions, GetFactionInfo = nil, nil
+    if AltGlancePages and AltGlancePages:IsShown() then AltGlancePages:Hide() end
+    ns.db.repView = nil
+    SlashCmdList.ALTGLANCE("rep")
+    check(AltGlancePages and AltGlancePages:IsShown() and ns.db.page == "reputation", "/alts rep opens the Reputation page")
+    local rows = AltGlancePages.rowList.rows
+    check(rows[1].line.kind == "header" and rows[1].padSkip and rows[1].text:GetText() == "Classic",
+        "headers are labels the cursor passes over")
+    local storm
+    for _, row in ipairs(rows) do if row:IsShown() and row.line and row.line.faction and row.line.faction.name == "Stormwind" then storm = row end end
+    check(storm and storm.barText:GetText() == "Exalted" and storm.who:GetText() == "Reptwo", "a faction row shows the best standing and who has it: " .. tostring(storm and storm.barText:GetText()) .. " " .. tostring(storm and storm.who:GetText()))
+    local tip = {}
+    local addLine, addDouble = GameTooltip.AddLine, GameTooltip.AddDoubleLine
+    rawset(GameTooltip, "AddLine", function(_, text) tip[#tip + 1] = text end)
+    rawset(GameTooltip, "AddDoubleLine", function(_, left, right) tip[#tip + 1] = left .. " = " .. right end)
+    storm.__scripts.OnEnter(storm)
+    check(tip[3] == "Reptwo Stone = Exalted", "the tooltip lists every character, best first (Exalted has nothing left to count): " .. tostring(tip[3]))
+    check((tip[4] or ""):find("^Repone Stone %(you%) = Honored 3200 / 12000"), "then the next: " .. tostring(tip[4]))
+    -- The D-pad cursor landing on the row shows the same tooltip (Core's PadCursor).
+    tip = {}
+    AltGlancePages.SmartNavigationOnSelect(AltGlancePages, storm)
+    Run()
+    check(tip[1] == "Stormwind", "the controller cursor landing on a faction shows it too")
+    rawset(GameTooltip, "AddLine", addLine); rawset(GameTooltip, "AddDoubleLine", addDouble)
+    AltGlancePages.viewButton.__scripts.OnClick(AltGlancePages.viewButton)
+    check(ns.db.repView == "me" and AltGlancePages.viewButton.label:GetText() == "This character", "the button switches to This character")
+    for _, row in ipairs(rows) do if row:IsShown() and row.line and row.line.faction and row.line.faction.name == "Stormwind" then storm = row end end
+    check(storm.barText:GetText() == "Honored" and storm.who:GetText() == "3200 / 12000", "showing this character's own standing")
+    ns.ToggleRepView()
+    SlashCmdList.ALTGLANCE("rep")
+    check(not AltGlancePages:IsShown(), "/alts rep again closes it")
+    ns.db.reps = {}
+    SlashCmdList.ALTGLANCE("rep")
+    check(AltGlancePages.emptyLabel:IsShown() and AltGlancePages.emptyLabel:GetText():find("No reputations recorded yet", 1, true),
+        "with nothing recorded, the page says how it fills")
+    AltGlancePages:Hide()
+    -- Forgetting a character forgets their standings.
+    GetNumFactions, GetFactionInfo = legacyCount, legacyInfo
+    ns.ReadReputation()
+    check(ns.db.reps["Player-50-0001"] ~= nil, "(read again)")
+    ns.Forget("Player-50-0001")
+    check(ns.db.reps["Player-50-0001"] == nil, "removing a character removes their reputations")
+    GetNumFactions, GetFactionInfo = nil, nil
+    UnitGUID, ns.db.chars, C_Timer = savedGUID, savedChars, savedTimer
+end
+
+-- 0.25.0: the Cooldowns page: profession cooldowns and lockouts.
+do
+    local savedGUID, savedChars, savedTimer, savedSpell = UnitGUID, ns.db.chars, C_Timer, C_Spell
+    local timers = {}
+    C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    local function Run() local list = timers; timers = {}; for _, fn in ipairs(list) do fn() end end
+    ns.db.chars = {
+        ["Player-60-0001"] = { name = "Bizzal", fullName = "Bizzal Stone", classFile = "MAGE", faction = "Alliance" },
+        ["Player-60-0002"] = { name = "Alyssa", fullName = "Alyssa Stone", classFile = "PRIEST", faction = "Alliance" },
+        ["Player-60-0003"] = { name = "Nobody", fullName = "Nobody Stone", classFile = "ROGUE", faction = "Alliance" },
+    }
+    ns.db.cooldowns, ns.db.cooldownSpells, ns.db.lockouts = {}, {}, {}
+    UnitGUID = function() return "Player-60-0001" end
+
+    -- Plain words for waiting.
+    check(ns.WhenText(clock + 86400 + 4 * 3600) == "in 1 day 4 hours", "a countdown in plain words: " .. ns.WhenText(clock + 86400 + 4 * 3600))
+    check(ns.WhenText(clock + 2 * 86400) == "in 2 days" and ns.WhenText(clock + 3600) == "in 1 hour"
+        and ns.WhenText(clock + 25 * 60) == "in 25 minutes" and ns.WhenText(clock + 5 * 3600 + 600) == "in 5 hours 10 minutes",
+        "days, hours and minutes, without zeros")
+    check(ns.WhenText(clock) == "Ready" and ns.WhenText(clock - 50) == "Ready", "and Ready once it is")
+
+    -- An alchemist who knows three transmutes that share one cooldown.
+    local LEARNED = { [17187] = true, [17559] = true, [11479] = true, [18560] = false }
+    IsPlayerSpell = function(id) return LEARNED[id] or false end
+    local SPELLCD = {}
+    C_Spell = { GetSpellCooldown = function(id) return SPELLCD[id] or { startTime = 0, duration = 0 } end,
+        GetSpellName = savedSpell.GetSpellName }
+    local shared = { startTime = GetTime(), duration = 20 * 3600 }
+    SPELLCD[17187], SPELLCD[17559], SPELLCD[11479] = shared, shared, shared
+    local ITEMCOUNT, ITEMCD = { [15846] = 1 }, { start = GetTime(), duration = 71 * 3600 }
+    C_Item = C_Item or {}
+    local savedCount = C_Item.GetItemCount
+    C_Item.GetItemCount = function(id) return ITEMCOUNT[id] or 0 end
+    local savedItemCD = C_Container.GetItemCooldown
+    C_Container.GetItemCooldown = function(id) if id == 15846 then return ITEMCD.start, ITEMCD.duration, 1 end return 0, 0, 1 end
+    check(ns.ReadKnownCooldowns() == 4, "the transmutes they know and the Salt Shaker in their bags are read")
+    local lines = ns.CharacterCooldowns("Player-60-0001")
+    check(#lines == 2 and lines[1].name == "Transmute" and #lines[1].names == 3 and lines[1].text == "20 hours",
+        "transmutes sharing a cooldown are one line, \"Transmute\": " .. tostring(lines[1] and lines[1].name))
+    check(lines[2].name == "Salt Shaker" and lines[2].text == "2 days 23 hours", "the Salt Shaker's cooldown, from the item")
+    check(ns.db.cooldowns["Player-60-0001"][17187].ready == clock + 20 * 3600, "saved as the clock time it's ready, for the other characters")
+    -- Transmutes with different cooldowns stay apart, named.
+    SPELLCD[11479] = { startTime = GetTime(), duration = 3600 }
+    ns.ReadKnownCooldowns()
+    lines = ns.CharacterCooldowns("Player-60-0001")
+    check(#lines == 3 and lines[1].name == "Transmute: Iron to Gold" and lines[2].name == "Transmute (2 recipes)",
+        "transmutes coming ready at different times are listed apart: " .. tostring(lines[1].name) .. ", " .. tostring(lines[2] and lines[2].name))
+    -- All ready: one "Transmute" line, Ready, first.
+    SPELLCD[17187], SPELLCD[17559], SPELLCD[11479] = nil, nil, nil
+    ns.ReadKnownCooldowns()
+    lines = ns.CharacterCooldowns("Player-60-0001")
+    check(lines[1].name == "Transmute" and lines[1].ready and lines[2].name == "Salt Shaker" and not lines[2].ready,
+        "ready comes first, as one Transmute line")
+    -- Mooncloth isn't learned: not listed. The Salt Shaker sold: gone.
+    check(ns.db.cooldowns["Player-60-0001"][18560] == nil, "a cooldown spell the character hasn't learned isn't listed")
+    ITEMCOUNT[15846] = 0
+    ns.ReadKnownCooldowns()
+    check(#ns.CharacterCooldowns("Player-60-0001") == 1, "once the Salt Shaker is gone, so is its line")
+
+    -- Lockouts.
+    local SAVED = {
+        { "The Deadmines", 1, 2 * 86400, 1, true, false, 0, false, 5, "Normal" },
+        { "Molten Core", 2, 5 * 86400, 9, true, false, 0, true, 40, "Normal", 10, 3 },
+        { "Scarlet Monastery", 3, 0, 1, false, false, 0, false, 5, "Normal" },
+    }
+    GetNumSavedInstances = function() return #SAVED end
+    GetSavedInstanceInfo = function(i) return unpack(SAVED[i]) end
+    Fire("UPDATE_INSTANCE_INFO")
+    local locks = ns.CharacterLockouts("Player-60-0001")
+    check(#locks == 2 and locks[1].name == "The Deadmines", "the dungeons and raids they're locked to are read, expired ones left out")
+    local name, status = ns.LockoutText(locks[1])
+    check(name == "The Deadmines" and status == "locked, resets in 2 days", "\"The Deadmines: locked, resets in 2 days\"")
+    name, status = ns.LockoutText(locks[2])
+    check(status == "3 of 10 bosses done, resets in 5 days", "a raid says how far in: " .. status)
+
+    -- Another character's Mooncloth, crafted on them earlier.
+    ns.db.cooldowns["Player-60-0002"] = { [18560] = { name = "Mooncloth", ready = clock + 3 * 86400 } }
+    local chars = ns.CooldownCharacters()
+    check(#chars == 2 and chars[1].key == "Player-60-0001" and chars[2].key == "Player-60-0002",
+        "characters with something ready come first; one with nothing to track isn't listed")
+
+    -- The page, by slash command.
+    if AltGlancePages:IsShown() then AltGlancePages:Hide() end
+    SlashCmdList.ALTGLANCE("cd")
+    check(AltGlancePages:IsShown() and ns.db.page == "cooldowns", "/alts cd opens the Cooldowns page")
+    local rows = AltGlancePages.rowList.rows
+    check(rows[1].line.kind == "header" and rows[1].text:GetText() == "Bizzal Stone  (you)" and rows[1].padSkip,
+        "each character's name heads their lines")
+    check(rows[2].text:GetText() == "Transmute" and rows[2].right:GetText() == "Ready", "what's ready first, in green: Ready")
+    local texts = {}
+    for _, row in ipairs(rows) do if row:IsShown() then texts[#texts + 1] = (row.text:GetText() or "") .. " | " .. (row.right:GetText() or "") end end
+    local all = table.concat(texts, "\n")
+    check(all:find("The Deadmines | locked, resets in 2 days", 1, true) and all:find("Mooncloth | in 3 days", 1, true),
+        "lockouts and other characters' countdowns are listed: " .. all)
+    -- Switching pages with the shoulder buttons and the tabs.
+    AltGlancePages.tabs.reputation.__scripts.OnClick(AltGlancePages.tabs.reputation)
+    check(ns.db.page == "reputation", "the Reputation tab switches page")
+    _G["AltGlancePagesPadPADRSHOULDER"].__scripts.OnClick()
+    check(ns.db.page == "cooldowns", "the right shoulder goes to Cooldowns")
+    SlashCmdList.ALTGLANCE("cd")
+    check(not AltGlancePages:IsShown(), "/alts cd again closes it")
+    -- The list's buttons open the pages.
+    if not AltGlanceWindow:IsShown() then ns.ToggleWindow() end
+    AltGlanceWindow.reputationButton.__scripts.OnClick(AltGlanceWindow.reputationButton)
+    check(AltGlancePages:IsShown() and ns.db.page == "reputation", "the list's Reputation button opens the page")
+    AltGlanceWindow.cooldownsButton.__scripts.OnClick(AltGlanceWindow.cooldownsButton)
+    check(AltGlancePages:IsShown() and ns.db.page == "cooldowns", "and its Cooldowns button switches to that page")
+    AltGlancePages:Hide(); AltGlanceWindow:Hide()
+
+    -- The login line: once a session, off with the Options row or /alts cd chat.
+    ns.cooldownAnnounced = false
+    local before = #printed
+    check(ns.AnnounceReady() == 1 and printed[#printed]:find("AltGlance|r: Transmute is ready on Bizzal Stone.", 1, true),
+        "at login, chat says what's ready: " .. tostring(printed[#printed]))
+    check(ns.AnnounceReady() == 0 and #printed == before + 1, "once a session")
+    ns.db.cooldowns["Player-60-0002"][18560].ready = clock - 10
+    check(ns.ReadyLine():find("^Ready now: ") and ns.ReadyLine():find("Transmute on Bizzal Stone", 1, true)
+        and ns.ReadyLine():find("Mooncloth on Alyssa Stone", 1, true),
+        "several ready: one line naming them all: " .. tostring(ns.ReadyLine()))
+    SlashCmdList.ALTGLANCE("cd chat")
+    check(ns.db.cooldownAlert == false, "/alts cd chat turns the login line off")
+    ns.cooldownAnnounced = false
+    before = #printed
+    check(ns.AnnounceReady() == 0 and #printed == before, "and then nothing is said")
+    local alertRow
+    for index, row in ipairs(ns.OPTION_ROWS) do if row.cooldownAlert then alertRow = index end end
+    ns.PressOption(alertRow)
+    check(ns.db.cooldownAlert ~= false and ns.OPTION_ROWS[alertRow].get(), "the Options row turns it back on")
+    if AltGlanceOptions and AltGlanceOptions:IsShown() then AltGlanceOptions:Hide() end
+    -- The login itself: raid info asked for, cooldowns read, the line said.
+    local asked = false
+    RequestRaidInfo = function() asked = true end
+    ns.cooldownAnnounced = false
+    timers = {}
+    Fire("PLAYER_LOGIN")
+    Run()
+    check(asked and ns.cooldownAnnounced, "logging in asks for lockouts and says what's ready")
+    -- Cooldown updates are read a moment later, never in a fight.
+    timers = {}
+    IN_COMBAT = true
+    Fire("SPELL_UPDATE_COOLDOWN")
+    check(#timers == 0, "cooldown changes in a fight aren't read")
+    IN_COMBAT = false
+    Fire("SPELL_UPDATE_COOLDOWN"); Fire("SPELL_UPDATE_COOLDOWN")
+    check(#timers == 1, "out of one, a burst is read once")
+    Run()
+
+    -- An empty page says what would be there.
+    ns.db.cooldowns, ns.db.lockouts, ns.db.cooldownSpells = {}, {}, {}
+    IsPlayerSpell = function() return false end
+    SlashCmdList.ALTGLANCE("cd")
+    check(AltGlancePages.emptyLabel:IsShown() and AltGlancePages.emptyLabel:GetText():find("Nothing to show yet", 1, true)
+        and AltGlancePages.emptyLabel:GetText():find("Transmutes, Mooncloth, the Salt Shaker", 1, true),
+        "an empty Cooldowns page says what would appear there")
+    AltGlancePages:Hide()
+
+    C_Item.GetItemCount, C_Container.GetItemCooldown = savedCount, savedItemCD
+    IsPlayerSpell, GetNumSavedInstances, GetSavedInstanceInfo, RequestRaidInfo = nil, nil, nil, nil
+    UnitGUID, ns.db.chars, C_Timer, C_Spell = savedGUID, savedChars, savedTimer, savedSpell
 end
 

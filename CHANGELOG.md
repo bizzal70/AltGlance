@@ -1,5 +1,14 @@
 # AltGlance
 
+## 0.25.0
+
+- **New Reputation page** (the **Reputation** button at the top of the list, or `/alts rep`): every faction your characters have met, under the game's own headings, with the best standing among them, who has it, and a small bar in the game's standing colour. Hover a faction (or land the controller's cursor on it) to see every character's standing with it, best first. The button at the top switches between **All characters** and **This character**. Standings are read as you log in and whenever they change; folded headings in the game's reputation window are read too, and folded again afterwards.
+- **New Cooldowns page** (the **Cooldowns** button, or `/alts cd`): for each character, transmutes, Mooncloth and the Salt Shaker, with what's ready first ("Ready" in green) and the rest counting down ("in 1 day 4 hours"), plus the dungeons and raids they're locked to ("The Deadmines: locked, resets in 2 days"). Transmutes that come ready together show as one **Transmute** line. A character with nothing to track isn't listed.
+- **Cooldowns are read without crafting first:** at login AltGlance now checks the cooldown recipes each character knows, and the Salt Shaker in their bags, so a ready one shows as Ready straight away. The cooldowns and their lengths come from WoW Forever's own pages on Wowhead (Forever's are different from other versions of the game).
+- **One chat line at login** says what's ready ("AltGlance: Transmute is ready on Alyssa."), once a session (it used to repeat every five minutes). Off with the Options row or `/alts cd chat`. `/alts cd list` still prints everything in chat.
+- **With a controller:** the D-pad's cursor walks the rows of both pages (headings are skipped, the list scrolls as it goes), the shoulder buttons switch between the two pages, and B closes.
+- New files: needs a full restart of the game (not just /reload).
+
 ## 0.24.2
 
 - Under the hood: the shared controller cursor (DPad.lua) is now the same in every addon of the suite.

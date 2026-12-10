@@ -69,6 +69,7 @@ local POSITIONS = {
     { field = "windowPosition", frame = "AltGlanceWindow" },
     { field = "plannerPosition", frame = "AltGlancePlanner" },
     { field = "optionsPosition", frame = "AltGlanceOptions" },
+    { field = "pagesPosition", frame = "AltGlancePages" },
     { field = "mailPanelPosition" },
 }
 function ns.ResetWindowPositions()
@@ -98,7 +99,7 @@ local ROWS = {
     { text = "Say how old bank counts are in tooltips",
       get = function() return ns.db.bankAge ~= false end,
       toggle = function() ns.db.bankAge = not (ns.db.bankAge ~= false) end },
-    { text = "Say at login which profession cooldowns are ready",
+    { text = "Say at login which profession cooldowns are ready", cooldownAlert = true,
       get = function() return ns.db.cooldownAlert ~= false end,
       toggle = function() ns.db.cooldownAlert = not (ns.db.cooldownAlert ~= false) end },
     { text = "Say when another character is fully rested",

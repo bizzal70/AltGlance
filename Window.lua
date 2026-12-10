@@ -223,7 +223,7 @@ local function RowOnEnter(row)
             if cooldown.ready then
                 GameTooltip:AddLine(cooldown.name .. ": ready", 0.31, 0.82, 0.31)
             else
-                GameTooltip:AddLine(("%s: ready in %s"):format(cooldown.name, cooldown.text), 0.7, 0.7, 0.7)
+                GameTooltip:AddLine(("%s: ready %s"):format(cooldown.name, ns.WhenText(cooldown.at)), 0.7, 0.7, 0.7)
             end
         end
     end
@@ -581,6 +581,25 @@ local function CreateWindow()
     optionsLabel:SetText("Options")
     options:SetScript("OnClick", function() ns.ToggleOptions() end)
     window.optionsButton = options
+
+    -- Open the Cooldowns and Reputation pages (Pages.lua).
+    local function PageButton(text, width, anchor, page)
+        local button = CreateFrame("Button", nil, header)
+        button:SetSize(width, HEADER_HEIGHT - 12)
+        button:SetPoint("RIGHT", anchor, "LEFT", -8, 0)
+        Fill(button, 0.30, 0.22, 0.12, 1)
+        Outline(button, 0.6)
+        local hover = button:CreateTexture(nil, "HIGHLIGHT")
+        hover:SetAllPoints()
+        hover:SetColorTexture(1, 1, 1, 0.12)
+        local label = Label(button, ns.Font("GameFontHighlight"), "CENTER")
+        label:SetPoint("CENTER")
+        label:SetText(text)
+        button:SetScript("OnClick", function() ns.TogglePages(page) end)
+        return button
+    end
+    window.cooldownsButton = PageButton("Cooldowns", 96, options, "cooldowns")
+    window.reputationButton = PageButton("Reputation", 96, window.cooldownsButton, "reputation")
 
     -- Column headings; the sortable ones are buttons. Placed by Layout.
     for _, column in ipairs(COLUMNS) do

@@ -26,6 +26,8 @@ On a small screen (a handheld's, say), **Fewer columns** turns itself on the fir
 
 Click a column heading to sort by it; click again to reverse. Sorting by **Faction** puts all your Alliance characters together and all your Horde ones together, highest level first within each. Hover a row for more detail.
 
+Two more pages open from the **Reputation** and **Cooldowns** buttons at the top of the list (or `/alts rep` and `/alts cd`): see [Reputation](#reputation) and [Cooldowns](#cooldowns).
+
 ## Using it
 
 Click the AltGlance button on the minimap, or type `/alts` (or `/altglance`).
@@ -40,7 +42,10 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 |---|---|
 | `/alts` | Open the list |
 | `/alts find <item>` | Which of your characters on this realm and faction has an item, in bags, bank or mail: `/alts find linen` |
-| `/alts cd` | Profession cooldowns (transmutes, Mooncloth...) on all your characters |
+| `/alts rep` | The Reputation page: every faction your characters have met, the best standing, everyone's on hover |
+| `/alts cd` | The Cooldowns page: transmutes, Mooncloth, the Salt Shaker and dungeon or raid lockouts on all your characters |
+| `/alts cd chat` | The login line saying which cooldowns are ready, on or off (also in Options) |
+| `/alts cd list` | The same cooldowns and lockouts, printed in chat |
 | `/alts prof` | The profession planner (also the **Professions** button in the list, or right-click the minimap button) |
 | `/alts options` | The Options window (also the **Options** button in the list) |
 | `/alts tooltip` | Item tooltips showing each character's count, on or off |
@@ -60,9 +65,26 @@ What one of your characters mails another counts as "in the mail" on the one it 
 
 A character away long enough fills up their rested experience (one and a half levels' worth: about 10 days logged out at an inn or in a city, four times as long elsewhere) and gains no more until played. AltGlance says in chat when one of your other characters gets there ("Fully rested: Bob (level 23)"), shows **full** in the Rested column, and each character's tooltip says when they'll be fully rested. Turn the notice off in the Options window.
 
-## Profession cooldowns
+## Reputation
 
-Transmutes, Mooncloth and other crafts you can make only once every day or few are tracked on every character: when you craft one, or open the profession window, AltGlance notes when it will be ready again. At login, chat says which have come ready ("Ready to craft: Transmute: Arcanite on Alyssa"); a character with one ready says so in green in the list, and their tooltip shows every cooldown and how long is left. `/alts cd` lists them all. A character's cooldowns are only known once they've crafted or opened the profession window with AltGlance installed.
+The **Reputation** page lists every faction any of your characters has met, under the game's own headings (factions nobody has met aren't shown). Each row shows the best standing among your characters, with a small bar in the game's standing colour (how far through that standing they are) and who it is. Hover a row, or land the controller's cursor on it, to see every character's standing with that faction, best first ("Honored 3200 / 12000").
+
+The button at the top switches between **All characters** (the best of them) and **This character** (only the one you're playing, with their progress).
+
+Standings are read a few seconds after logging in and whenever they change. Headers you've folded in the game's reputation window are opened for a moment to read what's under them, then folded again (not while that window is open, and never in a fight). A character's standings appear once you've logged in to them with AltGlance 0.25.0 or later.
+
+## Cooldowns
+
+The **Cooldowns** page shows, for each of your characters, what can only be done once every day or few, and when it can be done again:
+
+- **Profession cooldowns:** alchemy transmutes, tailoring's Mooncloth and leatherworking's Salt Shaker. Ready ones come first, in green; the rest count down in plain words ("in 1 day 4 hours"). Transmutes that come ready together are one **Transmute** line.
+- **Dungeon and raid lockouts:** "The Deadmines: locked, resets in 2 days" (a raid says how many bosses are done).
+
+A character with nothing to track isn't listed. Times are saved as the clock time they're ready, so you can see another character's from whichever you're playing. A character's cooldowns are read at login, after crafting, when a profession window opens, and a moment after a cooldown changes (never in a fight); their lockouts at login and whenever the game updates them.
+
+At login, one chat line says what's ready ("AltGlance: Transmute is ready on Alyssa."). Switch it off with **Say at login which profession cooldowns are ready** in Options, or `/alts cd chat`. A character with a cooldown ready also says "(cooldown ready)" after their professions in the list, and their tooltip lists them all.
+
+The cooldowns tracked, and how long they are, come from World of Warcraft: Forever's own pages on Wowhead (Forever's cooldowns differ from other versions of the game: Transmute: Arcanite is a little under 2 days, the elemental transmutes 23 hours, Iron to Gold and Mithril to Truesilver 1 hour, Mooncloth a little under 4 days, the Salt Shaker a little under 3 days). Any other recipe with a cooldown of 10 minutes or more is learned when its profession window is opened.
 
 ## On your characters
 
@@ -115,18 +137,18 @@ Tick their box in the list's **Bank alt** column, press the **Bank alt** row in 
 
 ## Controller
 
-With a game controller, the game's own cursor goes into AltGlance's windows (the list, Options, the profession planner, and the craft plan card once you open it with `/alts plan`): the **D-pad** moves it and **A** presses what it is on. A character's details, a column's full name or an item's holders show as the cursor reaches them, as they would under the mouse. In the list, moving past the last row shown scrolls on to the next; in the planner, a recipe is picked as the cursor reaches it.
+With a game controller, the game's own cursor goes into AltGlance's windows (the list, Options, the profession planner, the Reputation and Cooldowns pages, and the craft plan card once you open it with `/alts plan`): the **D-pad** moves it and **A** presses what it is on. A character's details, a column's full name or an item's holders show as the cursor reaches them, as they would under the mouse. In the list and on the Reputation and Cooldowns pages, moving past the last row shown scrolls on to the next (headings are skipped); in the planner, a recipe is picked as the cursor reaches it.
 
-| Button | List | Profession planner | Options |
-|---|---|---|---|
-| **D-pad** | Move the cursor | Move the cursor | Move the cursor |
-| **A** | Sort by a heading, tick Bank alt, remove (press twice) | Press the button you're on | Change the row |
-| **B** | Close | Close | Close |
-| **Y** | | Craft (or Record) | |
-| **Left shoulder** | | Add to plan | |
-| **Right shoulder** | | Craft (or Record) | Change the row |
+| Button | List | Profession planner | Options | Reputation / Cooldowns |
+|---|---|---|---|---|
+| **D-pad** | Move the cursor | Move the cursor | Move the cursor | Move the cursor (a row's details show as it lands) |
+| **A** | Sort by a heading, tick Bank alt, remove (press twice) | Press the button you're on | Change the row | Press a tab or All characters / This character |
+| **B** | Close | Close | Close | Close |
+| **Y** | | Craft (or Record) | | |
+| **Left shoulder** | | Add to plan | | Reputation page |
+| **Right shoulder** | | Craft (or Record) | Change the row | Cooldowns page |
 
-**Y** presses the button that shows a Y picture: Craft (or Record) in the planner, and Send on the mailbox's Send materials panel. Y is only borrowed while such a button is on screen, and is left alone while another addon's window uses it. If the game's controller menus are off, the D-pad does the old jobs instead: it scrolls the list, picks a recipe (left and right change the profession) and picks a row in Options.
+**Y** presses the button that shows a Y picture: Craft (or Record) in the planner, and Send on the mailbox's Send materials panel. Y is only borrowed while such a button is on screen, and is left alone while another addon's window uses it. If the game's controller menus are off, the D-pad does the old jobs instead: it scrolls the list, picks a recipe (left and right change the profession), picks a row in Options, and on the Reputation and Cooldowns pages picks a row (left and right switch All characters / This character).
 
 **X** is never used. While the loot window is open, and when a fight starts, every button AltGlance borrowed is handed straight back; they are borrowed again once the loot window closes or the fight is over. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. (In combat the game does not let addons change a button, so B goes back to normal when the fight ends.)
 

@@ -279,6 +279,7 @@ function ns.OnPadChanged()
         if ns.RefreshWindow then ns.RefreshWindow() end
         if ns.RefreshOptions then ns.RefreshOptions() end
         if ns.RefreshPlanner then ns.RefreshPlanner() end
+        if ns.RefreshPages then ns.RefreshPages() end
     end
     if C_Timer and C_Timer.After then C_Timer.After(0.4, function() ns.Try("OnPadChanged", Again) end) else Again() end
 end
@@ -747,7 +748,9 @@ function ns.Forget(key)
     ns.db.chars[key] = nil
     -- Everything else kept about them, and a note JunkMate reads to forget
     -- them too (unless they're played again).
-    if type(ns.db.recipes) == "table" then ns.db.recipes[key] = nil end
+    for _, field in ipairs({ "recipes", "reps", "cooldowns", "lockouts" }) do
+        if type(ns.db[field]) == "table" then ns.db[field][key] = nil end
+    end
     for group, alt in pairs(type(ns.db.bankAlt) == "table" and ns.db.bankAlt or {}) do
         if alt == key then ns.db.bankAlt[group] = nil end
     end
@@ -840,7 +843,17 @@ SlashCmdList.ALTGLANCE = function(msg)
     elseif command == "options" or command == "settings" or command == "config" then
         ns.ToggleOptions()
     elseif command == "cd" or command == "cooldowns" or command == "cooldown" then
-        ns.PrintCooldowns()
+        rest = rest:lower()
+        if rest == "list" then
+            ns.PrintCooldowns()
+        elseif rest == "chat" or rest == "chat on" or rest == "chat off" then
+            local on = rest == "chat on" or (rest == "chat" and ns.db.cooldownAlert == false)
+            ns.SetCooldownAlert(on)
+        else
+            ns.TogglePages("cooldowns")
+        end
+    elseif command == "rep" or command == "reps" or command == "reputation" or command == "reputations" then
+        ns.TogglePages("reputation")
     elseif command == "compact" then
         ns.SetCompactList(not ns.db.compactList)
     elseif command == "debug" then
@@ -862,7 +875,9 @@ SlashCmdList.ALTGLANCE = function(msg)
         ns.Print("/alts - open the list of your characters")
         ns.Print("/alts find <item> - which of your characters here has an item, in bags, bank or mail")
         ns.Print("/alts prof - the profession planner: what you can make, and who holds the materials")
-        ns.Print("/alts cd - profession cooldowns (transmutes, Mooncloth...) on all your characters")
+        ns.Print("/alts rep - the Reputation page: every faction, your best standing, every character's on hover")
+        ns.Print("/alts cd - the Cooldowns page: transmutes, Mooncloth, Salt Shaker and dungeon lockouts on all your characters")
+        ns.Print("/alts cd chat - the login line saying which cooldowns are ready, on or off (/alts cd list prints them in chat)")
         ns.Print("/alts options - the Options window")
         ns.Print("/alts tooltip - item tooltips showing each character's count, on or off")
         ns.Print("/alts bank <name> - your bank alt, whose name the mailbox fills in (/alts bank off to clear)")
