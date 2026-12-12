@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.25.1
+
+- The minimap button's tooltip goes away when you press the button, so it no longer covers the window it opens (seen with a controller).
+
 ## 0.25.0
 
 - **New Reputation page** (the **Reputation** button at the top of the list, or `/alts rep`): every faction your characters have met, under the game's own headings, with the best standing among them, who has it, and a small bar in the game's standing colour. Hover a faction (or land the controller's cursor on it) to see every character's standing with it, best first. The button at the top switches between **All characters** and **This character**. Standings are read as you log in and whenever they change; folded headings in the game's reputation window are read too, and folded again afterwards.
