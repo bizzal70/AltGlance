@@ -510,7 +510,7 @@ local function OfferPlan()
             ns.db.mailTo = ns.db.mailTo or {}
             if ns.db.mailTo[me] ~= to then
                 ns.db.mailTo[me] = to
-                ns.Print(("You hold materials planned for %s: Send materials is set to send to them."):format(crafter.fullName))
+                ns.Print(("You hold materials planned for %s: %s sends them."):format(crafter.fullName, ns.PlanSendWords()))
             end
             if ns.RefreshMailPanel then ns.Try("RefreshMailPanel", ns.RefreshMailPanel) end
             return
@@ -631,10 +631,17 @@ local function Filtered(crafter)
     return list
 end
 
+-- Where a plan's materials are sent from: MailMate's window when it's
+-- there (it stands in for the Send materials panel), else our own panel.
+function ns.PlanSendWords()
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and select(2, pcall(C_AddOns.IsAddOnLoaded, "MailMate")) == true
+    return loaded and "Quick send in MailMate at a mailbox" or "the Send materials panel at a mailbox"
+end
+
 local function PlanText()
     local plan = ns.db.plan
     if not plan or #plan.items == 0 or not ns.db.chars[plan.to] then
-        return "No plan yet. Choose a recipe and press Add to plan; the Send materials panel at the mailbox then sends what it takes to the crafter."
+        return "No plan yet. Choose a recipe and press Add to plan; " .. ns.PlanSendWords() .. " then sends what it takes to the crafter."
     end
     local parts = {}
     for _, item in ipairs(plan.items) do
@@ -1210,8 +1217,8 @@ local function CreateWindow()
         local recipe = crafter and FindRecipe(crafter.key, crafter.profession, selected)
         if not recipe then return end
         ns.PlanAdd(crafter.key, crafter.profession, recipe, quantity)
-        ns.Print(("Planned: %d %s for %s. At the mailbox on your other characters, Send materials sends what it takes."):format(
-            quantity, recipe.name, ns.DisplayName(crafter.record)))
+        ns.Print(("Planned: %d %s for %s. On your other characters, %s sends what it takes."):format(
+            quantity, recipe.name, ns.DisplayName(crafter.record), ns.PlanSendWords()))
         Refresh()
     end)
     add:SetPoint("BOTTOMRIGHT", -4, 0)

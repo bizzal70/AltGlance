@@ -473,6 +473,24 @@ local function Refresh()
     footerHint:SetText(not ns.PadUsed() and "Click a heading to sort."
         or ns.PadCursorOn() and "A on a heading sorts by it.  B closes."
         or "D-pad scrolls.  B closes.")
+    ns.FitFooter(footerLabel, footerHint, (tonumber(window:GetWidth()) or 0) - PADDING * 2)
+end
+
+-- The totals and the hint share one line: when both don't fit, the hint
+-- goes shorter, then away. The totals matter more.
+function ns.FitFooter(label, hint, room)
+    local function Fits()
+        local words = tonumber((label:GetStringWidth())) or 0
+        local more = tonumber((hint:GetStringWidth())) or 0
+        return room <= 0 or words + more + 20 <= room
+    end
+    hint:Show()
+    if Fits() then return end
+    if ns.PadUsed() then
+        hint:SetText("B closes.")
+        if Fits() then return end
+    end
+    hint:Hide()
 end
 
 local function SortBy(key)

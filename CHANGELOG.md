@@ -1,5 +1,11 @@
 # AltGlance
 
+## 0.25.2
+
+- "On your characters here" no longer shows on grey items, or on white and green gear. Materials and blue gear and better keep it.
+- The craft plan card keeps up as you send and collect, says when things are still in your mail or bank, and names MailMate's Quick send when you use MailMate.
+- The bottom hint no longer runs over the gold totals.
+
 ## 0.25.1
 
 - The minimap button's tooltip goes away when you press the button, so it no longer covers the window it opens (seen with a controller).

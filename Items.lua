@@ -231,10 +231,22 @@ function ns.HoldersHere(holders)
     return here, elsewhere
 end
 
+-- Whether who holds it is worth a line: not for grey junk, nor for white
+-- and green gear, which drops all the time. Materials always are, and so is
+-- anything the game hasn't loaded yet.
+function ns.WorthHolderLines(itemID)
+    if not (C_Item and C_Item.GetItemInfo) then return true end
+    local ok, name, _, quality, _, _, _, _, _, _, _, _, classID = pcall(C_Item.GetItemInfo, itemID)
+    if not ok or not Usable(name) or not name or not Usable(quality) or type(quality) ~= "number" then return true end
+    if quality == 0 then return false end
+    return not ((classID == 2 or classID == 4) and quality < 3)
+end
+
 -- The lines added under an item's tooltip.
 function ns.AddItemLines(tooltip, itemID)
     if not ns.db or not ns.db.itemTooltip then return end
     if not Usable(itemID) or type(itemID) ~= "number" then return end
+    if not ns.WorthHolderLines(itemID) then return end
     local holders, elsewhere = ns.HoldersHere(ns.ItemHolders(itemID))
     if #holders == 0 and elsewhere == 0 then return end
     if #holders == 0 then

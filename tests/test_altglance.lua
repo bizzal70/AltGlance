@@ -2019,3 +2019,60 @@ do
     UnitGUID, ns.db.chars, C_Timer, C_Spell = savedGUID, savedChars, savedTimer, savedSpell
 end
 
+-- 0.25.2: no "On your characters here" on grey junk or on white and green
+-- gear; materials keep it.
+do
+    local saved = C_Item.GetItemInfo
+    local facts = { [1] = { 0, 15 }, [2] = { 1, 7 }, [3] = { 2, 4 }, [4] = { 3, 2 }, [5] = { 1, 2 } }
+    C_Item.GetItemInfo = function(id)
+        local f = facts[id]
+        if f then return "Item", "link", f[1], 1, 1, "", "", 1, "", 1, 1, f[2], 0 end
+    end
+    check(not ns.WorthHolderLines(1), "grey junk: no lines")
+    check(ns.WorthHolderLines(2), "a white material keeps them")
+    check(not ns.WorthHolderLines(3) and not ns.WorthHolderLines(5), "green and white gear: no lines")
+    check(ns.WorthHolderLines(4), "blue gear keeps them")
+    check(ns.WorthHolderLines(6), "not loaded yet: shown")
+    C_Item.GetItemInfo = saved
+end
+
+-- The totals and the hint never run over each other.
+do
+    local shown, text = nil, "A on a heading sorts by it.  B closes."
+    local label = { GetStringWidth = function() return 500 end }
+    local hint = { Show = function() shown = true end, Hide = function() shown = false end,
+        SetText = function(_, t) text = t end, GetStringWidth = function() return #text * 6 end }
+    local savedPad = ns.PadUsed
+    ns.PadUsed = function() return true end
+    ns.FitFooter(label, hint, 900); check(shown and text:find("sorts by it", 1, true), "room for both: both")
+    ns.FitFooter(label, hint, 600); check(shown and text == "B closes.", "tight: the short hint")
+    ns.FitFooter(label, hint, 510); check(shown == false, "no room: the totals alone")
+    ns.PadUsed = savedPad
+end
+
+-- The plan card keeps up: sent, still in the mail, and MailMate's own words.
+do
+    local savedGUID, savedChars, savedPlan, savedLoaded = UnitGUID, ns.db.chars, ns.db.plan, C_AddOns
+    local key = "Player-91-0002"
+    UnitGUID = function() return key end
+    ns.db.chars = {
+        ["Player-91-0001"] = { name = "Crafter", fullName = "Shannizz Wolfbane", faction = "Alliance", bagItems = {} },
+        ["Player-91-0002"] = { name = "Alt", fullName = "Bizzaal Wolfsbane", faction = "Alliance", bagItems = { [2672] = 3 } },
+    }
+    ns.db.plan = { to = "Player-91-0001", items = { { name = "Stew", profession = "Cooking", count = 1, reagents = { { id = 2672, n = 2 } } } } }
+    C_AddOns = { IsAddOnLoaded = function(name) return name == "MailMate" end }
+    check(ns.ShowPlanCard() and ns.PlanCard().hint:GetText():find("Quick send in MailMate", 1, true), "with MailMate: its Quick send is named")
+    ns.db.chars["Player-91-0002"].bagItems = { [2672] = 1 }
+    ns.db.chars["Player-91-0001"].mailItems = { [2672] = 2 }
+    ns.UpdatePlanCard()
+    check(not ns.PlanCard():IsShown(), "all sent: the card goes")
+    key = "Player-91-0001"
+    ns.ShowPlanCard()
+    check(ns.PlanCard().send:GetText():find("Take from your mail:", 1, true) and not ns.PlanCard().send:GetText():find("craft away", 1, true),
+        "on the crafter: it's still in the mail: " .. tostring(ns.PlanCard().send:GetText()))
+    ns.db.chars["Player-91-0001"].mailItems, ns.db.chars["Player-91-0001"].bagItems = {}, { [2672] = 2 }
+    ns.UpdatePlanCard()
+    check(ns.PlanCard().send:GetText() == "You have everything: craft away.", "collected: craft away")
+    ns.PlanCard():Hide()
+    UnitGUID, ns.db.chars, ns.db.plan, C_AddOns = savedGUID, savedChars, savedPlan, savedLoaded
+end

@@ -6,7 +6,7 @@ local addonName, ns = ...
 -- On a character holding something the crafter still needs (same realm and
 -- faction): what to send from here, what others hold, and what nobody has
 -- yet (with a button to put that on AuctionMate's shopping list). At any
--- mailbox, Send materials already sends it ("Planned for crafting").
+-- mailbox, MailMate's Quick send or our Send materials sends it.
 -- On the crafter: what's still on its way and from whom, or "You have
 -- everything" with Clear plan.
 -- Shows a few seconds after logging in when there's something to do, and
@@ -40,12 +40,20 @@ function ns.PlanView()
     local crafter = ns.db.chars[to]
     local me = ns.CurrentKey()
     local mine = me and ns.db.chars[me]
-    local view = { crafter = crafter, crafterKey = to, me = me == to, send = {}, onTheWay = {}, missing = {}, done = true }
+    local view = { crafter = crafter, crafterKey = to, me = me == to, send = {}, onTheWay = {}, missing = {}, inMail = {}, inBank = {}, done = true }
     local making = {}
     for _, item in ipairs(ns.db.plan.items) do making[#making + 1] = ("%s x%d"):format(item.name, item.count) end
     view.making = table.concat(making, ", ")
     for id, total in pairs(needs) do
         local short = total - ns.PlanHolds(crafter, id)
+        -- Theirs, but not in their bags yet: still in the mail or the bank.
+        if view.me and crafter then
+            local away = total - (crafter.bagItems and crafter.bagItems[id] or 0)
+            local mail = math.min(math.max(0, away), crafter.mailItems and crafter.mailItems[id] or 0)
+            local bank = math.min(math.max(0, away - mail), crafter.bankItems and crafter.bankItems[id] or 0)
+            if mail > 0 then view.inMail[id] = mail end
+            if bank > 0 then view.inBank[id] = bank end
+        end
         if short > 0 then
             view.done = false
             -- From here first, then from the others on this side.
@@ -118,6 +126,7 @@ local function Create()
     card:SetPoint("LEFT", UIParent, "LEFT", 24, 80)
     card:SetFrameStrata("MEDIUM")
     card:SetClampedToScreen(true)
+    card:HookScript("OnHide", function() card.forced = nil end)
     card:EnableMouse(true)
     card:SetMovable(true)
     card:RegisterForDrag("LeftButton")
@@ -188,7 +197,10 @@ function ns.ShowPlanCard(force)
     end
     Put(card.making, card.making:GetText())
     if view.me then
-        Put(card.send, view.done and "You have everything: craft away." or nil)
+        local fetch = {}
+        if next(view.inMail) then fetch[#fetch + 1] = "Take from your mail: " .. Names(view.inMail) end
+        if next(view.inBank) then fetch[#fetch + 1] = "In your bank: " .. Names(view.inBank) end
+        Put(card.send, #fetch > 0 and table.concat(fetch, "\n") or view.done and "You have everything: craft away." or nil)
     else
         Put(card.send, next(view.send) and ("Send from you: " .. Names(view.send)) or nil)
     end
@@ -197,7 +209,7 @@ function ns.ShowPlanCard(force)
     table.sort(others)
     Put(card.others, #others > 0 and ((view.me and "Waiting for: " or "Others hold: ") .. table.concat(others, "; ")) or nil)
     Put(card.missing, next(view.missing) and ("Nobody has yet (buy or gather): " .. Names(view.missing)) or nil)
-    Put(card.hint, (not view.me and next(view.send)) and "At any mailbox, Send materials sends these to them (Planned for crafting)." or nil)
+    Put(card.hint, (not view.me and next(view.send)) and ("To send these: " .. ns.PlanSendWords() .. ".") or nil)
     card.shop:ClearAllPoints()
     if next(view.missing) and type(AuctionMate_AddShopping) == "function" then
         card.shop:SetPoint("TOPLEFT", PAD, y)
@@ -221,10 +233,33 @@ function ns.ShowPlanCard(force)
     -- in from now on (its buttons, B closes). Not on its own at login, where
     -- it would take the D-pad from someone just starting to play.
     if force then ns.PadCursor(card) end
+    card.forced = force or card.forced
     return true
 end
 
 function ns.PlanCard() return card end
+
+-- While it's up it follows what you send, collect and carry; once there is
+-- nothing left to do here it goes (unless you opened it yourself).
+function ns.UpdatePlanCard()
+    if not (card and card:IsShown()) then return end
+    local view = ns.PlanView()
+    if view and card.forced and not WorthShowing(view) then
+        card.send:SetText("Nothing left to send from here.")
+        card.send:Show()
+        card.hint:Hide()
+        return
+    end
+    ns.ShowPlanCard()
+end
+local waiting
+local follow = CreateFrame("Frame")
+for _, event in ipairs({ "MAIL_SEND_SUCCESS", "MAIL_INBOX_UPDATE", "BAG_UPDATE_DELAYED" }) do pcall(follow.RegisterEvent, follow, event) end
+follow:SetScript("OnEvent", function()
+    if waiting or not (card and card:IsShown()) then return end
+    waiting = true
+    C_Timer.After(0.8, function() waiting = nil; ns.Try("UpdatePlanCard", ns.UpdatePlanCard) end)
+end)
 
 -- For other addons (AuctionMate's crafting panel): plan this craft with the
 -- character being played as the crafter. recipe = { name, reagents = {
