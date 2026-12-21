@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.26.1
+
+- **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
+
 ## 0.26.0
 
 - **A material's tooltip shows what it's for.** Point at a crafting material to see the recipes your characters know that use it, by profession and who knows them, best items first. Hold Shift for the whole list, or type `/alts uses`. It can be turned off in Options.
