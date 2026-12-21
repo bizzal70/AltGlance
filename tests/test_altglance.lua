@@ -543,6 +543,9 @@ check(#ns.MaterialsToSend() == 0 and not ns.db.mailKinds.disenchant, "gear is ne
 panel.toggles.disenchant.__scripts.OnClick(panel.toggles.disenchant)
 local gearList = ns.MaterialsToSend()
 check(#gearList == 1 and gearList[1].id == 1000, "turned on: green, blue and purple gear not yet soulbound; not bound gear, not grey")
+SecondOpinion_PlanMatch = function(link) return link:find("item:1000:", 1, true) and { "Meets your plan" } or nil end
+check(#ns.MaterialsToSend() == 0, "gear your SecondOpinion plan wants worn is never sent")
+SecondOpinion_PlanMatch = nil
 panel.send.__scripts.OnClick(panel.send)
 check(#sentMails == 4 and sentMails[4].to == "Mirabel Brightwater" and sentMails[4].stacks == 1, "and it is mailed to the bank alt")
 Fire("MAIL_SEND_SUCCESS"); RunTimers()

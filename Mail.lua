@@ -411,7 +411,16 @@ function ns.OwnUse(id)
     return nil
 end
 
+-- Gear your SecondOpinion plan wants you to wear.
+local function PlanGear(classID, link)
+    if (classID ~= WEAPON and classID ~= ARMOR) or not Usable(link) or type(link) ~= "string" then return false end
+    if type(SecondOpinion_PlanMatch) ~= "function" then return false end
+    local ok, lines = pcall(SecondOpinion_PlanMatch, link)
+    return ok and lines ~= nil
+end
+
 -- The stacks in your bags of the kinds turned on: { bag, slot, itemID, count }.
+-- Gear your SecondOpinion plan wants worn is never among them.
 -- Stacks a quest in your log still needs are kept back, enough of them to
 -- cover what it asks for; the second result says what was kept, by name,
 -- the third what the quests ask for, the fourth the goals not understood,
@@ -437,7 +446,7 @@ function ns.MaterialsToSend()
                 local ok, _, _, _, _, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, id)
                 local link = info.hyperlink
                 local name = Usable(link) and type(link) == "string" and link:match("%[(.-)%]") or nil
-                if ok then
+                if ok and not PlanGear(classID, link) then
                     for _, match in ipairs(wanted) do
                         if match(classID, subclassID, info.quality, id, name) then
                             local count = info.stackCount or 1

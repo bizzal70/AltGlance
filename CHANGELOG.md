@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.25.3
+
+- Send materials leaves out gear your SecondOpinion plan wants you to wear, even with "Gear to disenchant" ticked.
+
 ## 0.25.2
 
 - "On your characters here" no longer shows on grey items, or on white and green gear. Materials and blue gear and better keep it.
