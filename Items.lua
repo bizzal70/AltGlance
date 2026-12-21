@@ -270,6 +270,167 @@ function ns.AddItemLines(tooltip, itemID)
     tooltip:Show()
 end
 
+---------------------------------------------------------------------------
+-- What a material is for: the recipes your characters know that use it
+---------------------------------------------------------------------------
+
+local USES_SHOWN, USES_GROUPS, USES_NAMES = 4, 4, 3
+local usesIndex               -- [itemID] = { { key, profession, name, out } }
+local usesFor, usesAt = {}, {} -- the groups last worked out, for a few seconds
+local lastMaterial            -- the last material pointed at, for /alts uses
+
+-- Recipes changed, or a character went: look through them again.
+function ns.ResetUses()
+    usesIndex, usesFor, usesAt = nil, {}, {}
+end
+
+local function UsesIndex()
+    if usesIndex then return usesIndex end
+    usesIndex = {}
+    for key, book in pairs(ns.db.recipes or {}) do
+        for profession, entry in pairs(ns.db.chars[key] and type(book) == "table" and book or {}) do
+            for _, recipe in ipairs(type(entry) == "table" and entry.list or {}) do
+                local counted = {}
+                for _, reagent in ipairs(recipe.reagents or {}) do
+                    if reagent.id and recipe.name and not counted[reagent.id] then
+                        counted[reagent.id] = true
+                        usesIndex[reagent.id] = usesIndex[reagent.id] or {}
+                        table.insert(usesIndex[reagent.id], { key = key, profession = profession, name = recipe.name, out = recipe.out })
+                    end
+                end
+            end
+        end
+    end
+    return usesIndex
+end
+
+-- The item level of what a recipe makes: the better things come first.
+local function MadeLevel(id)
+    if not (id and C_Item and C_Item.GetItemInfo) then return 0 end
+    local ok, _, _, _, level = pcall(C_Item.GetItemInfo, id)
+    return ok and Usable(level) and type(level) == "number" and level or 0
+end
+
+-- The recipes using an item, on this realm and faction, together where the
+-- same characters know them: { { profession, keys = { key }, recipes =
+-- { name, best first } } }, most recipes first.
+function ns.ItemUses(itemID)
+    local now = GetTime and GetTime() or 0
+    if usesFor[itemID] and now - usesAt[itemID] < 10 then return usesFor[itemID] end
+    local byRecipe, order = {}, {}
+    for _, use in ipairs(UsesIndex()[itemID] or {}) do
+        if ns.db.chars[use.key] and ns.OnMySide(use.key, ns.db.chars[use.key]) then
+            local id = use.profession .. "|" .. use.name
+            local recipe = byRecipe[id]
+            if not recipe then
+                recipe = { profession = use.profession, name = use.name, level = MadeLevel(use.out), keys = {} }
+                byRecipe[id] = recipe
+                order[#order + 1] = recipe
+            end
+            recipe.keys[#recipe.keys + 1] = use.key
+        end
+    end
+    local me = ns.CurrentKey()
+    local groups, list = {}, {}
+    for _, recipe in ipairs(order) do
+        table.sort(recipe.keys, function(a, b)
+            if (a == me) ~= (b == me) then return a == me end
+            return ns.DisplayName(ns.db.chars[a]) < ns.DisplayName(ns.db.chars[b])
+        end)
+        local id = recipe.profession .. "|" .. table.concat(recipe.keys, "|")
+        if not groups[id] then
+            groups[id] = { profession = recipe.profession, keys = recipe.keys, recipes = {} }
+            list[#list + 1] = groups[id]
+        end
+        table.insert(groups[id].recipes, recipe)
+    end
+    for _, group in ipairs(list) do
+        table.sort(group.recipes, function(a, b)
+            if a.level ~= b.level then return a.level > b.level end
+            return a.name < b.name
+        end)
+        for index, recipe in ipairs(group.recipes) do group.recipes[index] = recipe.name end
+    end
+    table.sort(list, function(a, b)
+        if #a.recipes ~= #b.recipes then return #a.recipes > #b.recipes end
+        if a.profession ~= b.profession then return a.profession < b.profession end
+        return table.concat(a.keys) < table.concat(b.keys)
+    end)
+    usesFor[itemID], usesAt[itemID] = list, now
+    return list
+end
+
+-- "You, Bizshann, Bizzaal", in their class colours; "7 characters" when
+-- there are many. First names, unless two of them share one.
+local function WhoKnows(keys, all)
+    if not all and #keys > USES_NAMES then
+        return keys[1] == ns.CurrentKey() and ("You and %d others"):format(#keys - 1) or ("%d characters"):format(#keys)
+    end
+    local first, names = {}, {}
+    for _, key in ipairs(keys) do
+        local name = ns.db.chars[key].name or ""
+        first[name] = (first[name] or 0) + 1
+    end
+    for index, key in ipairs(keys) do
+        local record = ns.db.chars[key]
+        local r, g, b = ClassColour(record.classFile)
+        local name = key == ns.CurrentKey() and "You"
+            or record.name and first[record.name] == 1 and record.name or ns.DisplayName(record)
+        names[index] = ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, name)
+    end
+    return table.concat(names, ", ")
+end
+
+function ns.AddUseLines(tooltip, itemID)
+    if not ns.db or ns.db.recipeTooltip == false then return end
+    if not Usable(itemID) or type(itemID) ~= "number" then return end
+    local groups = ns.ItemUses(itemID)
+    if #groups == 0 then return end
+    lastMaterial = itemID
+    local all = IsShiftKeyDown and IsShiftKeyDown() and true or false
+    local hidden = 0
+    tooltip:AddLine("Your recipes that use this:", 0.85, 0.63, 0.40)
+    for index, group in ipairs(groups) do
+        if all or index <= USES_GROUPS then
+            tooltip:AddDoubleLine(group.profession, WhoKnows(group.keys), 1, 1, 1, 1, 1, 1)
+            local shown = all and #group.recipes or math.min(USES_SHOWN, #group.recipes)
+            hidden = hidden + #group.recipes - shown
+            tooltip:AddLine("  " .. table.concat(group.recipes, ", ", 1, shown), 0.75, 0.75, 0.75, true)
+        else
+            hidden = hidden + #group.recipes
+        end
+    end
+    if hidden > 0 then
+        tooltip:AddLine(("+%d more: hold Shift, or type /alts uses"):format(hidden), 0.6, 0.6, 0.6)
+    end
+    tooltip:Show()
+end
+
+-- /alts uses: all of them in chat, for the material named, or the last one
+-- pointed at.
+function ns.PrintUses(text)
+    text = (text or ""):lower()
+    local id = text == "" and lastMaterial or nil
+    if text ~= "" then
+        -- The whole name first, else the first name (by A to Z) with it in.
+        local best
+        for item in pairs(UsesIndex()) do
+            local name = #ns.ItemUses(item) > 0 and ns.ItemName(item)
+            if name and name:lower() == text then id, best = item, nil; break end
+            if name and name:lower():find(text, 1, true) and (not best or name < best) then id, best = item, name end
+        end
+    end
+    if not id then
+        ns.Print(text == "" and "Point at a crafting material first, or type part of its name: /alts uses linen"
+            or ("No recipe your characters here know uses anything called \"%s\". A character's recipes are known once they have opened that profession with AltGlance on."):format(text))
+        return
+    end
+    ns.Print(("Recipes that use %s:"):format(ns.db.itemLinks[id] or ns.ItemName(id) or "it"))
+    for _, group in ipairs(ns.ItemUses(id)) do
+        print(("  %s (%s): %s"):format(group.profession, WhoKnows(group.keys, true), table.concat(group.recipes, ", ")))
+    end
+end
+
 -- Only the main tooltip and the one a clicked link opens; not the
 -- comparison tooltips beside them.
 local function Wanted(tooltip)
@@ -282,6 +443,7 @@ local function HookTooltips()
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
             if Wanted(tooltip) and data then
                 ns.Try("AddItemLines", ns.AddItemLines, tooltip, data.id)
+                ns.Try("AddUseLines", ns.AddUseLines, tooltip, data.id)
             end
         end)
         return
@@ -292,7 +454,10 @@ local function HookTooltips()
             pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", function(self)
                 local _, link = self:GetItem()
                 local id = Usable(link) and type(link) == "string" and tonumber(link:match("item:(%d+)"))
-                if id then ns.Try("AddItemLines", ns.AddItemLines, self, id) end
+                if id then
+                    ns.Try("AddItemLines", ns.AddItemLines, self, id)
+                    ns.Try("AddUseLines", ns.AddUseLines, self, id)
+                end
             end)
         end
     end

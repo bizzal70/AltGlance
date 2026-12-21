@@ -138,6 +138,7 @@ function ns.ReadRecipes()
     ns.db.recipes[key] = ns.db.recipes[key] or {}
     local known = ns.db.recipes[key][profession]
     ns.db.recipes[key][profession] = { seen = time(), list = list, skillLine = skillLine }
+    if ns.ResetUses then ns.ResetUses() end
     ns.openProfession = profession
     if not known then
         ns.Print(("Recorded %d %s recipes. See what you can make, and who holds the materials: /alts prof"):format(#list, profession))

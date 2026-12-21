@@ -760,6 +760,7 @@ function ns.Forget(key)
     if type(ns.db.plan) == "table" and ns.db.plan.to == key then ns.db.plan = nil end
     ns.db.forgotten = type(ns.db.forgotten) == "table" and ns.db.forgotten or {}
     ns.db.forgotten[key] = time()
+    if ns.ResetUses then ns.ResetUses() end
     return ns.DisplayName(record)
 end
 
@@ -861,6 +862,8 @@ SlashCmdList.ALTGLANCE = function(msg)
     elseif command == "tooltip" then
         ns.db.itemTooltip = not ns.db.itemTooltip
         ns.Print("Item tooltips " .. (ns.db.itemTooltip and "show" or "no longer show") .. " how many of the item each character has.")
+    elseif command == "uses" then
+        ns.PrintUses(rest)
     elseif command == "forget" and rest ~= "" then
         local key, problem = FindByName(rest)
         if not key then
@@ -874,6 +877,7 @@ SlashCmdList.ALTGLANCE = function(msg)
     else
         ns.Print("/alts - open the list of your characters")
         ns.Print("/alts find <item> - which of your characters here has an item, in bags, bank or mail")
+        ns.Print("/alts uses <material> - every recipe your characters here know that uses it (no name: the last one you pointed at)")
         ns.Print("/alts prof - the profession planner: what you can make, and who holds the materials")
         ns.Print("/alts rep - the Reputation page: every faction, your best standing, every character's on hover")
         ns.Print("/alts cd - the Cooldowns page: transmutes, Mooncloth, Salt Shaker and dungeon lockouts on all your characters")

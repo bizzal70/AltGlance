@@ -46,6 +46,7 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 | `/alts cd` | The Cooldowns page: transmutes, Mooncloth, the Salt Shaker and dungeon or raid lockouts on all your characters |
 | `/alts cd chat` | The login line saying which cooldowns are ready, on or off (also in Options) |
 | `/alts cd list` | The same cooldowns and lockouts, printed in chat |
+| `/alts uses <material>` | Every recipe your characters here know that uses it (without a name: the last material you pointed at) |
 | `/alts prof` | The profession planner (also the **Professions** button in the list, or right-click the minimap button) |
 | `/alts options` | The Options window (also the **Options** button in the list) |
 | `/alts tooltip` | Item tooltips showing each character's count, on or off |
@@ -102,6 +103,17 @@ Each character is shown with their faction's crest, in their class colour, most 
 - **The bank** can only be read while it is open, so each character's bank is counted the first time they open it with AltGlance 0.5.0 or later, and kept up to date each time after.
 - **Mail** sent to a character and not collected yet counts as theirs ("in the mail 4"). Items you are wearing are not counted.
 - Tooltips and `/alts find` list your characters on this realm and faction, since nothing crosses realms or factions in Forever; what your others hold is one grey line ("+12 on your other realms or the other faction").
+
+## What a material is for
+
+A crafting material's tooltip also lists the recipes that use it, for every character on this realm and faction, by profession and who knows them:
+
+| Your recipes that use this: | |
+|---|---|
+| Blacksmithing | You, Tolan |
+| Runed Copper Belt, Runed Copper Bracers, Thick War Axe, Copper Claymore | |
+
+The first four of each are shown, best items first. Hold Shift, or type `/alts uses`, for all of them. A character's recipes are known once they have opened that profession with AltGlance on. Turn it off in Options.
 
 ## Profession planner
 

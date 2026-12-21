@@ -2079,3 +2079,41 @@ do
     ns.PlanCard():Hide()
     UnitGUID, ns.db.chars, ns.db.plan, C_AddOns = savedGUID, savedChars, savedPlan, savedLoaded
 end
+
+-- 0.26.0: what a material is for.
+do
+    local savedChars, savedRecipes, savedGUID, savedInfo, savedShift = ns.db.chars, ns.db.recipes, UnitGUID, C_Item, IsShiftKeyDown
+    UnitGUID = function() return "Player-91-0001" end
+    local function Char(name, full, faction) return { name = name, fullName = full, faction = faction or "Alliance", classFile = "MAGE", bagItems = {} } end
+    ns.db.chars = { ["Player-91-0001"] = Char("Mira", "Mira Wolf"), ["Player-91-0002"] = Char("Tolan", "Tolan Wolf"),
+        ["Player-91-0003"] = Char("Hord", "Hord Wolf", "Horde") }
+    local function R(name, out, ...) local list = {}; for _, id in ipairs({ ... }) do list[#list + 1] = { id = id, n = 1 } end return { name = name, out = out, reagents = list } end
+    local smith = { seen = 1, list = { R("Axe", 1, 9001), R("Belt", 2, 9001, 9002), R("Cap", 3, 9001), R("Dirk", 4, 9001), R("Epee", 5, 9001) } }
+    ns.db.recipes = { ["Player-91-0001"] = { Blacksmithing = smith, Mining = { seen = 1, list = { R("Smelt", 6, 9001) } } },
+        ["Player-91-0002"] = { Blacksmithing = smith }, ["Player-91-0003"] = { Cooking = { seen = 1, list = { R("Stew", 7, 9001, 9003) } } },
+        ["Player-91-0009"] = { Cooking = { seen = 1, list = { R("Ghost Pie", 8, 9001) } } } }
+    local levels = { 10, 20, 30, 40, 50 }
+    C_Item = setmetatable({ GetItemInfo = function(id) return "item " .. id, nil, 1, levels[id] end }, { __index = savedInfo })
+    IsShiftKeyDown = function() return false end
+    ns.ResetUses()
+    local text = Hover(9001)
+    check(text:find("Your recipes that use this:", 1, true) and text:find("  Epee, Dirk, Cap, Belt\n", 1, true), "a material lists its recipes, best items first, four of them: " .. text)
+    check(text:find("Blacksmithing = |cff%x+You|r, |cff%x+Tolan|r"), "once for everyone who knows the same ones, you first")
+    check(text:find("Mining = |cff%x+You|r") and text:find("Smelt", 1, true), "each profession on its own")
+    check(text:find("+1 more: hold Shift", 1, true), "and how many are left out")
+    check(not text:find("Stew", 1, true) and not text:find("Ghost", 1, true), "not the other faction's, nor a removed character's")
+    IsShiftKeyDown = function() return true end
+    check(Hover(9001):find("Epee, Dirk, Cap, Belt, Axe", 1, true) and not Hover(9001):find("more", 1, true), "Shift shows them all")
+    check(Hover(9003) == "" and Hover(9999) == "", "nothing on an item no recipe here uses")
+    printed = {}
+    SlashCmdList.ALTGLANCE("uses")
+    check(table.concat(printed, "\n"):find("Epee, Dirk, Cap, Belt, Axe", 1, true), "/alts uses: the last material pointed at, in full")
+    ns.db.recipeTooltip = false
+    check(Hover(9001) == "", "turned off in Options")
+    ns.db.recipeTooltip = nil
+    ns.Forget("Player-91-0002")
+    check(not Hover(9001):find("Tolan", 1, true), "a removed character's go at once")
+    ns.db.chars, ns.db.recipes, UnitGUID, C_Item, IsShiftKeyDown = savedChars, savedRecipes, savedGUID, savedInfo, savedShift
+    ns.db.forgotten["Player-91-0002"] = nil
+    ns.ResetUses()
+end
