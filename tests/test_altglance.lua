@@ -1602,7 +1602,7 @@ do
     -- Controller words in the footer; mouse words for the mouse.
     ns.padUsed = true
     ns.RefreshWindow()
-    check(AltGlanceWindow.hint:GetText():find("A on a heading", 1, true) ~= nil, "a controller player is told A sorts")
+    check(AltGlanceWindow.hint:GetText() == "" and sortHeading.padDoes == "Sort", "with the cursor on, the bar says A sorts and the footer keeps quiet")
     ns.padUsed, ns.db.lastPad = false, nil
     ns.RefreshWindow()
     check(AltGlanceWindow.hint:GetText() == "Click a heading to sort.", "a mouse player is told to click")
@@ -2116,4 +2116,67 @@ do
     ns.db.chars, ns.db.recipes, UnitGUID, C_Item, IsShiftKeyDown = savedChars, savedRecipes, savedGUID, savedInfo, savedShift
     ns.db.forgotten["Player-91-0002"] = nil
     ns.ResetUses()
+end
+
+-- Deleted characters go by themselves: the game's own names for the account.
+do
+    local savedChars, savedGUID, savedName, savedUnit, savedForgotten = ns.db.chars, UnitGUID, GetUnitName, UnitName, ns.db.forgotten
+    local function C(name, seen) return { name = name:match("^%S+"), fullName = name, faction = "Alliance", level = 5, money = 10, seen = seen or 100 } end
+    ME.faction = "Alliance"
+    local savedClock = GetTime
+    GetTime = function() return NOW end
+    UnitGUID = function() return "Player-77-0001" end
+    ns.db.chars = { ["Player-77-0001"] = C("Me Wolf", clock), ["Player-77-0002"] = C("Kept Wolf"), ["Player-77-0003"] = C("Gone Wolf"),
+        ["Player-77-0004"] = C("Also Wolf"), ["Player-88-0005"] = C("Far Wolf") }
+    ns.db.forgotten, ns.db.hidden = nil, nil
+    ns.db.recipes["Player-77-0003"] = { Cooking = { seen = 1, list = {} } }
+    ns.db.bankAlt = { test = "Player-77-0003" }
+    local function Has(id) return ns.db.chars[id] ~= nil end
+    ns.CheckAccount(); NOW = NOW + 10; ns.CheckAccount()
+    check(Has("Player-77-0003"), "a client that can't say who is on the account: nobody goes")
+    Enum.AutoCompleteEntryFlag = { AccountCharacter = 128 }
+    local account = {}
+    C_AutoComplete = {
+        IsRecognizedName = function(name, include) return include == 128 and account[name] == true end,
+        GetAutoCompleteResults = function() return {} end,
+    }
+    ns.CheckAccount(); NOW = NOW + 10; ns.CheckAccount()
+    check(Has("Player-77-0002") and Has("Player-77-0003"), "the game knows none of them: not believed, nobody goes")
+    account["Kept Wolf"] = true
+    ns.CheckAccount(); NOW = NOW + 10; ns.CheckAccount()
+    check(Has("Player-77-0003"), "it knows fewer than it doesn't: not believed either")
+    account["Also Wolf"] = true
+    printed = {}
+    ns.CheckAccount(); NOW = NOW + 10; ns.CheckAccount()
+    check(not Has("Player-77-0003") and Has("Player-77-0002") and Has("Player-77-0004"), "a deleted character goes by itself, the others stay")
+    check(Has("Player-88-0005"), "one on another realm is left alone")
+    check(#printed == 1 and tostring(printed[1]):find("Gone Wolf", 1, true), "chat says who, once")
+    check(ns.db.forgotten["Player-77-0003"] and ns.db.recipes["Player-77-0003"] == nil and ns.db.bankAlt.test == nil, "from everywhere, and other addons are told")
+    account["Gone Wolf"] = true
+    ns.CheckAccount()
+    check(Has("Player-77-0003") and ns.db.recipes["Player-77-0003"] and ns.db.bankAlt.test == "Player-77-0003" and not ns.db.forgotten["Player-77-0003"],
+        "known to the game again: back with everything")
+    account["Gone Wolf"] = nil
+    ns.CheckAccount()
+    check(Has("Player-77-0003"), "one no is not enough")
+    NOW = NOW + 10; ns.CheckAccount()
+    check(not Has("Player-77-0003"), "two are")
+    -- Played after all: back, and never hidden by itself again.
+    UnitGUID = function() return "Player-77-0003" end
+    GetUnitName = function() return "Gone Wolf" end
+    ns.Snapshot()
+    check(Has("Player-77-0003") and ns.db.hidden["Player-77-0003"] == nil and ns.db.recipes["Player-77-0003"], "played again: back with everything")
+    UnitGUID = function() return "Player-77-0001" end
+    ns.CheckAccount(); NOW = NOW + 10; ns.CheckAccount()
+    check(Has("Player-77-0003"), "and not hidden by itself again")
+    -- Deleted and made again with the same name.
+    ns.db.chars["Player-77-0006"] = C("Kept Wolf", 5000)
+    ns.CheckAccount()
+    check(not Has("Player-77-0002") and Has("Player-77-0006"), "made again under the same name: the old one goes")
+    ns.CheckAccount()
+    check(not Has("Player-77-0002"), "and stays gone")
+    ns.PrintDebug()
+    GetTime = savedClock
+    C_AutoComplete, Enum.AutoCompleteEntryFlag = nil, nil
+    ns.db.chars, UnitGUID, GetUnitName, UnitName, ns.db.forgotten, ns.db.hidden = savedChars, savedGUID, savedName, savedUnit, savedForgotten, nil
 end

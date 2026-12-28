@@ -150,9 +150,8 @@ local function Refresh()
     else
         bankLine:SetText("No bank alt yet: log in once to another character on this realm and faction, then choose them here.")
     end
-    padHint:SetText(cursor and "Controller: A changes the row you're on, B closes."
-        or "Controller: D-pad up/down picks a row, right shoulder changes it, B closes.")
-    padHint:SetShown(gamepad)
+    padHint:SetText("Controller: D-pad up/down picks a row, right shoulder changes it, B closes.")
+    padHint:SetShown(gamepad and not cursor)   -- the bar under the window says it
 end
 ns.RefreshOptions = Refresh
 

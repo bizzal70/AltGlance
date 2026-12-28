@@ -766,9 +766,9 @@ local function Refresh()
     pick = math.min(math.max(pick, 1), math.max(#crafters, 1))
     local crafter = Current()
     window.empty:SetShown(crafter == nil)
+    -- With the game's cursor the bar under the window says which button does what.
     window.padHint:SetShown(ns.PadUsed())
-    window.padHint:SetText(ns.PadCursorOn()
-        and "Controller: D-pad moves, a recipe is picked as you reach it.  Left shoulder: add to plan.  Right shoulder: craft.  B: close."
+    window.padHint:SetText(ns.PadCursorOn() and "A recipe is picked as you reach it."
         or "Controller: D-pad picks a recipe (left/right: profession).  Left shoulder: add to plan.  Right shoulder: craft.  B: close.")
 
     -- Record / Update: the playing character's professions not recorded
@@ -959,7 +959,7 @@ local function CreateReagentRow(parent, index, top)
     -- The item's own tooltip, with AltGlance's "On your characters" lines.
     row:SetScript("OnEnter", function(self)
         if not self.id then return end
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        if not ns.PadHints.Own(self, "ANCHOR_LEFT") then return end
         if not pcall(GameTooltip.SetItemByID, GameTooltip, self.id) then
             GameTooltip:AddLine(row.name:GetText() or "")
         end
@@ -990,6 +990,10 @@ local function CreateWindow()
     Outline(window, 0.55)
     tinsert(UISpecialFrames, addonName .. "Planner")
     ns.CloseWithPadB(window)
+    window.padHints = function()
+        local able = window.add:IsShown() and (not window.add.IsEnabled or window.add:IsEnabled())
+        return { back = able and "{LB} Add to plan" or nil }
+    end
     -- The game's controller cursor goes in: every button, the materials (their
     -- item tooltips), and the recipes, each picked as the cursor reaches it.
     ns.PadCursor(window, function(button)
@@ -1038,7 +1042,7 @@ local function CreateWindow()
     if ns.DPad then ns.DPad.Go(window.record, 2) end
     window.record.label:SetTextColor(1, 0.85, 0.45)
     window.record:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        if not ns.PadHints.Own(self, "ANCHOR_BOTTOM") then return end
         local crafter = self.crafter
         local book = crafter and ns.db.recipes[crafter.key] and ns.db.recipes[crafter.key][crafter.profession]
         if self.mode == "update" then
@@ -1084,7 +1088,7 @@ local function CreateWindow()
     window.home:SetPoint("TOPLEFT", PAD + 416, y)
     window.home.label:SetFontObject(ns.Font("GameFontHighlightSmall"))
     window.home:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        if not ns.PadHints.Own(self, "ANCHOR_BOTTOM") then return end
         GameTooltip:AddLine("Back to the character you are playing", 1, 1, 1)
         if self.who then GameTooltip:AddLine(self.who .. "'s professions.", 0.8, 0.8, 0.8) end
         GameTooltip:Show()
@@ -1205,7 +1209,7 @@ local function CreateWindow()
     craft:SetPoint("BOTTOMLEFT", 4, 0)
     craft.label:SetFontObject(ns.Font("GameFontNormal"))
     craft:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if not ns.PadHints.Own(self, "ANCHOR_TOP") then return end
         GameTooltip:AddLine("Craft", 1, 1, 1)
         GameTooltip:AddLine(self.reason or "Makes the number above, as many as the materials in your bags allow.", 0.8, 0.8, 0.8, true)
         GameTooltip:Show()

@@ -56,7 +56,7 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 | `/alts button` | Show or hide the minimap button |
 | `/alts debug` | The version and a few key facts, to paste into a bug report |
 
-You can also remove a character with the small **x** at the end of their row; it takes two presses.
+A character you delete leaves the list by itself the next time you log in on that realm and faction (AltGlance compares the list with the characters the game says you have). You can also remove one with the small **x** at the end of their row; it takes two presses.
 
 ## Items in the mail
 
@@ -153,7 +153,7 @@ With a game controller, the game's own cursor goes into AltGlance's windows (the
 
 | Button | List | Profession planner | Options | Reputation / Cooldowns |
 |---|---|---|---|---|
-| **D-pad** | Move the cursor | Move the cursor | Move the cursor | Move the cursor (a row's details show as it lands) |
+| **D-pad** | Move the cursor | Move the cursor | Move the cursor | Move the cursor (X shows a row's details) |
 | **A** | Sort by a heading, tick Bank alt, remove (press twice) | Press the button you're on | Change the row | Press a tab or All characters / This character |
 | **B** | Close | Close | Close | Close |
 | **Y** | | Craft (or Record) | | |
@@ -163,6 +163,8 @@ With a game controller, the game's own cursor goes into AltGlance's windows (the
 **Y** presses the button that shows a Y picture: Craft (or Record) in the planner, and Send on the mailbox's Send materials panel. Y is only borrowed while such a button is on screen, and is left alone while another addon's window uses it. If the game's controller menus are off, the D-pad does the old jobs instead: it scrolls the list, picks a recipe (left and right change the profession), picks a row in Options, and on the Reputation and Cooldowns pages picks a row (left and right switch All characters / This character).
 
 **X** is never used. While the loot window is open, and when a fight starts, every button AltGlance borrowed is handed straight back; they are borrowed again once the loot window closes or the fight is over. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. (In combat the game does not let addons change a button, so B goes back to normal when the fight ends.)
+
+With a controller, tooltips keep off the window: beside it where there is room. Where there isn't, the button hints say **X Details**; X shows the tooltip under or over the row you're on, and X again puts it away.
 
 ## Other languages
 

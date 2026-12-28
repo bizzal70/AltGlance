@@ -1,5 +1,15 @@
 # AltGlance
 
+## 0.27.0
+
+- **With a controller, tooltips no longer cover the window.** With room beside the window, the tooltip sits there. With no room, as on a handheld, the list stays clear and the line of button hints says **X Details**: X shows the tooltip under or over the row you're on, and keeps showing it as you move. X again puts it away. X keeps its usual job when there is nothing to show.
+- **The game's "Equipped" tooltip no longer lies on top of the window** unless you hold Shift or asked for details with X.
+- **Deleted characters leave the list by themselves.** AltGlance now compares its list with the characters the game says are on your account, on the realm and faction you're playing. A deleted one goes from the list, the gold total, tooltips and mail, and chat says who. Playing them again brings them back with everything.
+- A character you deleted and made again under the same name is listed once.
+- New file: needs a full restart of the game (not just /reload).
+- **With a controller, a line under the window says what each button does right now,** and changes as you move. The pictures match your controller: Cross and Circle on PlayStation, A and B on Xbox, Nintendo's own letters. They only show while the game's controller cursor is on the window.
+- The planner's line of controller hints no longer runs off the window.
+
 ## 0.26.1
 
 - **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.

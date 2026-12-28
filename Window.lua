@@ -173,7 +173,7 @@ local CELLS = {
 local function RowOnEnter(row)
     local record = row.record
     if not record then return end
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if not ns.PadHints.Own(row, "ANCHOR_RIGHT") then return end
     local r, g, b = ClassColor(record.classFile)
     GameTooltip:AddLine(ns.DisplayName(record), r, g, b)
     local who = {}
@@ -303,7 +303,7 @@ local function CreateRow(index)
             end)
             box:SetScript("OnEnter", function(self)
                 local record = row.record
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                if not ns.PadHints.Own(self, "ANCHOR_RIGHT") then return end
                 GameTooltip:AddLine("Bank alt", 1, 1, 1)
                 GameTooltip:AddLine(("The character whose name the mailbox fills in, for %s on their realm. Click to %s."):format(
                     record and record.faction or "their faction",
@@ -352,7 +352,7 @@ local function CreateRow(index)
     end)
     remove:SetScript("OnEnter", function(self)
         local record = row.record
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if not ns.PadHints.Own(self, "ANCHOR_RIGHT") then return end
         if record and armedKey == record.key and GetTime() - armedAt < 6 then
             GameTooltip:AddLine("Press again to remove", 1, 0.35, 0.3)
             GameTooltip:AddLine(("%s goes from the list (they come back if you log in to them)."):format(ns.DisplayName(record)), 0.8, 0.8, 0.8, true)
@@ -471,9 +471,9 @@ local function Refresh()
     footerLabel:SetText(text)
     -- Mouse words for the mouse, controller words for a controller.
     footerHint:SetText(not ns.PadUsed() and "Click a heading to sort."
-        or ns.PadCursorOn() and "A on a heading sorts by it.  B closes."
+        or ns.PadCursorOn() and ""   -- the bar under the window says it
         or "D-pad scrolls.  B closes.")
-    ns.FitFooter(footerLabel, footerHint, (tonumber(window:GetWidth()) or 0) - PADDING * 2)
+    if ns.PadCursorOn() then footerHint:Hide() else ns.FitFooter(footerLabel, footerHint, (tonumber(window:GetWidth()) or 0) - PADDING * 2) end
 end
 
 -- The totals and the hint share one line: when both don't fit, the hint
@@ -622,6 +622,7 @@ local function CreateWindow()
     -- Column headings; the sortable ones are buttons. Placed by Layout.
     for _, column in ipairs(COLUMNS) do
         local heading = CreateFrame(column.sort and "Button" or "Frame", nil, window)
+        heading.padDoes = "Sort"
         heading:SetSize(column.width, HEADING_HEIGHT)
         heading.column = column
         heading.label = Label(heading, ns.Font("GameFontDisableSmall"), column.justify)
@@ -636,7 +637,7 @@ local function CreateWindow()
         -- The full name, and what a click does.
         heading:EnableMouse(true)
         heading:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            if not ns.PadHints.Own(self, "ANCHOR_TOP") then return end
             GameTooltip:AddLine(column.label, 1, 1, 1)
             if column.sort then
                 GameTooltip:AddLine((ns.PadUsed() and "Press" or "Click") .. " to sort by this; again to reverse.", 0.8, 0.8, 0.8)
@@ -684,6 +685,7 @@ function ns.ToggleWindow()
         ns.Snapshot()
         Refresh()
         ns.ShowWindow(window, "windowPosition")
+        ns.CheckAccountSoon()
     end
 end
 

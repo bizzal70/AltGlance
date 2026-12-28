@@ -106,7 +106,7 @@ end
 ---------------------------------------------------------------------------
 
 local function FactionTooltip(row, faction)
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if not ns.PadHints.Own(row, "ANCHOR_RIGHT") then return end
     GameTooltip:AddLine(faction.name, 1, 1, 1)
     -- Every character's standing, also on "This character".
     local everyone = faction
@@ -124,7 +124,7 @@ local function FactionTooltip(row, faction)
 end
 
 local function CooldownTooltip(row, line)
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if not ns.PadHints.Own(row, "ANCHOR_RIGHT") then return end
     if line.kind == "cooldown" then
         local item = line.item
         GameTooltip:AddLine(item.name, 1, 1, 1)
@@ -293,7 +293,7 @@ local function Refresh()
         footerHint:SetText(page == "reputation" and "Hover over a faction to see every character's standing."
             or "Hover over a line for when exactly it's ready.")
     elseif cursor then
-        footerHint:SetText("LB / RB switch page.  Land on a row for details.  B closes.")
+        footerHint:SetText("Land on a row for details.")
     else
         footerHint:SetText(page == "reputation" and "LB / RB switch page.  D-pad picks a row; left or right: whose.  B closes."
             or "LB / RB switch page.  D-pad picks a row.  B closes.")
@@ -365,6 +365,7 @@ local function CreateWindow()
     Outline(window, 0.55)
     tinsert(UISpecialFrames, addonName .. "Pages")
     ns.CloseWithPadB(window)
+    window.padHints = { front = "{LB}{RB} Page" }
 
     rowList = ns.RowList(window, ROW_WIDTH, ROW_HEIGHT, VISIBLE_ROWS, function(first)
         if scrollBar then scrollBar:Update(first, rowList.total, VISIBLE_ROWS) end
@@ -427,7 +428,7 @@ local function CreateWindow()
     viewButton:SetPoint("RIGHT", -PADDING, 0)
     viewButton:SetScript("OnClick", function() ns.ToggleRepView() end)
     viewButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if not ns.PadHints.Own(self, "ANCHOR_TOP") then return end
         GameTooltip:AddLine("Whose standings", 1, 1, 1)
         GameTooltip:AddLine(RepMode() == "all" and "Showing the best of all your characters. Press for this character only."
             or "Showing this character only. Press for the best of all your characters.", 0.8, 0.8, 0.8, true)

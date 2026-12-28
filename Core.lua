@@ -628,6 +628,9 @@ local readInFull = false   -- the whole record has been read this session
 function ns.Snapshot(part)
     local key = ns.CurrentKey()
     if not key then return end
+    -- Being played: whatever said they were gone was wrong, or is over.
+    if type(ns.db.hidden) == "table" and ns.db.hidden[key] then ns.Unhide(key, true) end
+    if type(ns.db.forgotten) == "table" then ns.db.forgotten[key] = nil end
     local record = ns.db.chars[key]
     if not record then
         record = {}
@@ -741,6 +744,99 @@ function ns.Characters()
     return list, total
 end
 
+local KEPT_FIELDS = { "recipes", "reps", "cooldowns", "lockouts" }
+
+-- Takes a character who is no longer on the account off every list, keeping
+-- their record aside (db.hidden) in case they come back.
+function ns.Hide(key)
+    local record = ns.db.chars[key]
+    if not record then return end
+    local aside = { record = record, at = time(), banks = {} }
+    for _, field in ipairs(KEPT_FIELDS) do
+        aside[field] = type(ns.db[field]) == "table" and ns.db[field][key] or nil
+    end
+    for group, alt in pairs(type(ns.db.bankAlt) == "table" and ns.db.bankAlt or {}) do
+        if alt == key then aside.banks[#aside.banks + 1] = group end
+    end
+    ns.db.hidden = type(ns.db.hidden) == "table" and ns.db.hidden or {}
+    ns.db.hidden[key] = aside
+    return ns.Forget(key)
+end
+
+-- Puts a hidden character back. `keep`: they were played, so never hide them
+-- again by itself.
+function ns.Unhide(key, keep)
+    local aside = type(ns.db.hidden) == "table" and ns.db.hidden[key]
+    if not aside then return end
+    ns.db.hidden[key] = nil
+    if type(ns.db.forgotten) == "table" then ns.db.forgotten[key] = nil end
+    ns.db.chars[key] = ns.db.chars[key] or aside.record
+    if keep then ns.db.chars[key].keep = true end
+    for _, field in ipairs(KEPT_FIELDS) do
+        if aside[field] then
+            ns.db[field] = ns.db[field] or {}
+            ns.db[field][key] = ns.db[field][key] or aside[field]
+        end
+    end
+    for _, group in ipairs(aside.banks or {}) do
+        ns.db.bankAlt = ns.db.bankAlt or {}
+        ns.db.bankAlt[group] = ns.db.bankAlt[group] or key
+    end
+    if ns.ResetUses then ns.ResetUses() end
+end
+
+-- Compares the list with the characters the game says are on the account
+-- (Roster.lua): deleted ones go, and ones it knows again come back. Only for
+-- this realm and faction, which is as far as the game's names are trusted.
+function ns.CheckAccount()
+    local me = ns.CurrentKey()
+    local mine = me and ns.db.chars[me]
+    if not (mine and mine.faction) then return end
+    local changed, people = false, {}
+    for key, aside in pairs(type(ns.db.hidden) == "table" and ns.db.hidden or {}) do
+        local record = aside.record
+        local reused = false
+        for other, theirs in pairs(ns.db.chars) do
+            if other ~= key and theirs.fullName == record.fullName and ns.OnMySide(other, theirs) then reused = true end
+        end
+        if not reused and ns.OnMySide(key, record) and ns.OnAccount(record.fullName) then people[#people + 1] = key end
+    end
+    for _, key in ipairs(people) do ns.Unhide(key); changed = true end
+    people = {}
+    for key, record in pairs(ns.db.chars) do
+        if key ~= me and not record.keep and type(record.fullName) == "string" and ns.OnMySide(key, record) then
+            people[#people + 1] = { key = key, fullName = record.fullName }
+        end
+    end
+    local gone, known, unknown = ns.GoneFromAccount(people)
+    ns.db.accountCheck = { at = time(), known = known, unknown = unknown }
+    -- Deleted and made again under the same name: only the newer one is real.
+    local newest = {}
+    for key, record in pairs(ns.db.chars) do
+        local name = record.fullName
+        if name and ns.OnMySide(key, record) then newest[name] = math.max(newest[name] or 0, record.seen or 0) end
+    end
+    for _, one in ipairs(people) do
+        local record = ns.db.chars[one.key]
+        local already = false
+        for _, other in ipairs(gone) do already = already or other.key == one.key end
+        if not already and (record.seen or 0) < newest[one.fullName] then gone[#gone + 1] = one end
+    end
+    local names = {}
+    for _, one in ipairs(gone) do names[#names + 1] = ns.Hide(one.key) end
+    if #names > 0 then
+        table.sort(names)
+        ns.Print(("%s: not on your account any more, so taken off the list. Playing them again brings them back."):format(table.concat(names, ", ")))
+    end
+    if (changed or #names > 0) and ns.RefreshWindow then ns.RefreshWindow() end
+end
+
+-- Now, and again once a "no" may be believed.
+function ns.CheckAccountSoon()
+    ns.Try("CheckAccount", ns.CheckAccount)
+    if C_Timer and C_Timer.After then C_Timer.After(6, function() ns.Try("CheckAccount", ns.CheckAccount) end) end
+end
+
 -- Removes a character's record. Returns their name if there was one.
 function ns.Forget(key)
     local record = ns.db.chars[key]
@@ -748,7 +844,7 @@ function ns.Forget(key)
     ns.db.chars[key] = nil
     -- Everything else kept about them, and a note JunkMate reads to forget
     -- them too (unless they're played again).
-    for _, field in ipairs({ "recipes", "reps", "cooldowns", "lockouts" }) do
+    for _, field in ipairs(KEPT_FIELDS) do
         if type(ns.db[field]) == "table" then ns.db[field][key] = nil end
     end
     for group, alt in pairs(type(ns.db.bankAlt) == "table" and ns.db.bankAlt or {}) do
@@ -932,6 +1028,11 @@ function ns.PrintDebug()
     else
         ns.Print("this character is not recorded yet.")
     end
+    local seen, away = ns.db.accountCheck, {}
+    for _, aside in pairs(type(ns.db.hidden) == "table" and ns.db.hidden or {}) do away[#away + 1] = ns.DisplayName(aside.record) end
+    table.sort(away)
+    ns.Print(("your others here: the game knows %s and doesn't know %s; hidden as deleted: %s."):format(
+        seen and tostring(seen.known) or "?", seen and tostring(seen.unknown) or "?", #away > 0 and table.concat(away, ", ") or "none"))
     local gamepad = ns.GamepadMode and ns.GamepadMode() or false
     ns.Print(("settings: minimap button %s, item tooltips %s, bank age %s, fewer columns %s, sorted by %s; gamepad %s, in a fight %s, loot window %s."):format(
         ns.db.minimapButton and "on" or "off", ns.db.itemTooltip and "on" or "off", ns.db.bankAge ~= false and "on" or "off",
@@ -1011,6 +1112,7 @@ frame:SetScript("OnEvent", function(self, event, loaded)
             C_Timer.After(5, function()
                 if ns.Try("Snapshot", ns.Snapshot) then ns.RefreshWindow() end
             end)
+            C_Timer.After(10, ns.CheckAccountSoon)
         end
     end
     -- Reading the character must never put an error on screen.
