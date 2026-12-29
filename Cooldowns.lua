@@ -522,3 +522,22 @@ events:SetScript("OnEvent", function(_, event, unit, _, spellID)
         end)
     end
 end)
+
+-- For the Toolkit's "What should I do next?" page: every profession cooldown
+-- that is ready, { name, who, mine }, this character's own first.
+function AltGlance_ReadyCooldowns()
+    local own, others = {}, {}
+    local ok = pcall(function()
+        for _, character in ipairs(ns.CooldownCharacters()) do
+            for _, item in ipairs(character.cooldowns) do
+                if item.ready then
+                    local list = character.isCurrent and own or others
+                    list[#list + 1] = { name = item.name, who = ns.DisplayName(character.record), mine = character.isCurrent and true or false }
+                end
+            end
+        end
+    end)
+    if not ok then return {} end
+    for _, item in ipairs(others) do own[#own + 1] = item end
+    return own
+end

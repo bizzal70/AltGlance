@@ -1980,6 +1980,14 @@ do
     check(ns.ReadyLine():find("^Ready now: ") and ns.ReadyLine():find("Transmute on Bizzal Stone", 1, true)
         and ns.ReadyLine():find("Mooncloth on Alyssa Stone", 1, true),
         "several ready: one line naming them all: " .. tostring(ns.ReadyLine()))
+    do
+        local list = AltGlance_ReadyCooldowns()
+        local names = {}
+        for _, item in ipairs(list) do names[#names + 1] = item.name .. " on " .. item.who end
+        names = table.concat(names, ", ")
+        check(#list == 2 and names:find("Transmute on Bizzal Stone", 1, true) and names:find("Mooncloth on Alyssa Stone", 1, true),
+            "the Toolkit's next page gets the same ones: " .. names)
+    end
     SlashCmdList.ALTGLANCE("cd chat")
     check(ns.db.cooldownAlert == false, "/alts cd chat turns the login line off")
     ns.cooldownAnnounced = false

@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.27.2
+
+- **Works with Bizzal's Forever Toolkit 0.10.0:** AltGlance tells the Toolkit's new "What should I do next?" list which profession cooldowns are ready.
+
 ## 0.27.1
 
 - **Deleted characters go by themselves on small accounts too.** With only one or two other characters, a deleted one used to stay until you removed it by hand. Now it goes the next day you play, once the addon has seen it on your account.
