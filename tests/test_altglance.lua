@@ -841,6 +841,20 @@ local function Shown(text)
         if t and t:find(text, 1, true) then return f end
     end
 end
+-- Large text (a handheld's): the material's two lines never meet (0.28.1).
+do
+    local row, short, tall, at = AltGlancePlanner.detail.rows[1], AltGlancePlanner.detail.short
+    rawset(row.name, "GetStringHeight", function() return 18 end)
+    rawset(row.who, "GetStringHeight", function() return 17 end)
+    rawset(row, "SetHeight", function(_, h) tall = h end)
+    rawset(short, "SetPoint", function(_, _, _, y) at = y end)
+    ns.RefreshPlanner()
+    check(tall and tall >= 18 + 17 + 6, "a material's row makes room for large text: " .. tostring(tall))
+    check(at and at <= -(88 + 12 + 4 + tall), "and what is missing comes below it: " .. tostring(at))
+    for _, key in ipairs({ "GetStringHeight" }) do rawset(row.name, key, nil); rawset(row.who, key, nil) end
+    rawset(row, "SetHeight", nil); rawset(short, "SetPoint", nil)
+    ns.RefreshPlanner()
+end
 check(Shown("Aaron Stone  -  Tailoring (2)") ~= nil, "it starts on the character being played and their profession")
 check(Shown("x1") and Shown("x2 *"), "each recipe shows how many can be made, * when it needs materials from alts")
 check(Shown("1 from alts") ~= nil or Shown("Ready") ~= nil, "the chosen recipe lists its materials and where they come from")

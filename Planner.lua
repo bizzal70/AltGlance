@@ -508,7 +508,7 @@ function ns.CraftState(crafter, recipe, wanted)
     if ns.openProfession ~= crafter.profession then
         local book = ns.db.recipes[crafter.key] and ns.db.recipes[crafter.key][crafter.profession]
         if book and book.skillLine and api and api.OpenTradeSkill then
-            return nil, ("Your %s window needs to be open to craft: press to open it."):format(crafter.profession), "open"
+            return nil, ("To craft, open your %s window first."):format(crafter.profession), "open"
         end
         return nil, ("Open your %s window to craft."):format(crafter.profession)
     end
@@ -645,7 +645,7 @@ end
 ---------------------------------------------------------------------------
 
 local ACCENT_R, ACCENT_G, ACCENT_B = 0.85, 0.63, 0.40
-local WIDTH, HEIGHT, PAD = 740, 578, 12
+local WIDTH, HEIGHT, PAD = 740, 594, 12
 local HEADER = 38
 local LIST_TOP, LIST_WIDTH, ROW_HEIGHT, ROWS = 92, 300, 22, 18
 local DETAIL_LEFT = PAD + LIST_WIDTH + 16
@@ -799,6 +799,31 @@ local function OthersText(others)
     return text
 end
 
+-- One line's height as the game draws it: larger text (a handheld's) is
+-- taller than the rows were made for.
+local function LineHeight(label, atLeast)
+    local ok, height = pcall(label.GetStringHeight, label)
+    height = ok and tonumber(height) or 0
+    return math.max(atLeast, math.ceil(height))
+end
+
+-- The materials one under the other, each tall enough for its two lines,
+-- and what is missing right below the last.
+local function LayoutMaterials(detail, used)
+    local y = -88 - LineHeight(detail.heading, 12) - 4
+    for index = 1, math.min(used, REAGENT_ROWS) do
+        local row = reagentRows[index]
+        local height = math.max(REAGENT_HEIGHT, 3 + LineHeight(row.name, 12) + 2 + LineHeight(row.who, 10) + 3)
+        row:SetHeight(height)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, y)
+        y = y - height
+    end
+    detail.short:ClearAllPoints()
+    detail.short:SetPoint("TOPLEFT", 4, y - 8)
+    detail.short:SetMaxLines(used > 5 and 1 or 3)    -- never into the line above the buttons
+end
+
 local function RefreshDetail(crafter, entry)
     local detail = window.detail
     if not entry then
@@ -857,6 +882,8 @@ local function RefreshDetail(crafter, entry)
         detail.short:SetText("Everything for this is on your characters.")
         detail.short:SetTextColor(0.5, 0.9, 0.5)
     end
+
+    LayoutMaterials(detail, #recipe.reagents)
 
     local count, reason, action = ns.CraftState(crafter, recipe, quantity)
     local craft = window.craft
@@ -1050,10 +1077,11 @@ function CreateRecipeRow(index)
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.07)
     row.name = Label(row, ns.Font("GameFontHighlightSmall"))
-    row.name:SetPoint("LEFT", 8, 0)
-    row.name:SetPoint("RIGHT", -52, 0)
     row.count = Label(row, ns.Font("GameFontHighlightSmall"), "RIGHT")
     row.count:SetPoint("RIGHT", -8, 0)
+    -- Up to the count, and the whole row when there is none.
+    row.name:SetPoint("LEFT", 8, 0)
+    row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
     row:SetScript("OnClick", function(self)
         if not self.entry then return end
         selected, quantity = self.entry.recipe.name, 1
@@ -1107,7 +1135,7 @@ local function CreateWindow()
     window:SetMovable(true)
     window:SetClampedToScreen(true)
     window:Hide()
-    Fill(window, 0.05, 0.05, 0.06, 0.97)
+    Fill(window, 0.05, 0.05, 0.06, 1)    -- solid: the list behind showed through
     Outline(window, 0.55)
     tinsert(UISpecialFrames, addonName .. "Planner")
     ns.CloseWithPadB(window)
@@ -1244,12 +1272,16 @@ local function CreateWindow()
     window.listEmpty:SetWidth(LIST_WIDTH)
     window.listEmpty:SetText("None of these recipes right now.")
     local legend = Label(window, ns.Font("GameFontDisableSmall"))
-    legend:SetPoint("TOPLEFT", PAD + 4, -(LIST_TOP + ROWS * ROW_HEIGHT + 6))
+    legend:SetPoint("TOPLEFT", PAD + 4, -(LIST_TOP + ROWS * ROW_HEIGHT + 4))
+    -- Two lines rather than on under the buttons.
+    legend:SetWidth(LIST_WIDTH)
+    legend:SetWordWrap(true)
+    window.legend = legend
     -- With a controller: which buttons do what.
     window.padHint = Label(window, ns.Font("GameFontDisableSmall"))
-    window.padHint:SetPoint("TOPLEFT", PAD + 4, -(LIST_TOP + ROWS * ROW_HEIGHT + 22))
+    window.padHint:SetPoint("TOPLEFT", PAD + 4, -(LIST_TOP + ROWS * ROW_HEIGHT + 37))
     window.padHint:SetText(ns.PadHints.Fill("Controller: {DPAD} picks a recipe (left/right: profession).  {LB}: add to plan.  {RB}: craft.  {B}: close.", 18))
-    legend:SetText("|cff66e666Green|r: can make now.  |cffffd133Yellow *|r: with materials from alts.")
+    legend:SetText("|cff66e666Green|r: can make now.\n|cffffd133Yellow *|r: with materials from alts.")
 
     window.empty = Label(window, ns.Font("GameFontHighlight"), "CENTER")
     window.empty:SetPoint("CENTER", 0, 20)
@@ -1293,6 +1325,7 @@ local function CreateWindow()
     detail:SetPoint("TOPLEFT", DETAIL_LEFT, -LIST_TOP)
     detail:SetSize(DETAIL_WIDTH, HEIGHT - LIST_TOP - 70)
     window.detail = detail
+    detail.rows = reagentRows
     detail.title = Label(detail, ns.Font("GameFontNormalLarge"))
     detail.title:SetPoint("TOPLEFT", 4, 0)
     detail.title:SetWidth(DETAIL_WIDTH - 8)
@@ -1354,6 +1387,7 @@ local function CreateWindow()
     detail.note = Label(detail, ns.Font("GameFontDisableSmall"))
     detail.note:SetPoint("BOTTOMLEFT", 4, ACTION_HEIGHT + 8)
     detail.note:SetWidth(DETAIL_WIDTH - 8)
+    detail.note:SetWordWrap(true)
 
     detail.heading = Label(detail, ns.Font("GameFontDisableSmall"))
     detail.heading:SetPoint("TOPLEFT", 4, -88)

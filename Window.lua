@@ -712,7 +712,9 @@ ns.HOWTO = {
                 "Point at any item, and its tooltip says which of your characters have it. Open each one's bank once to count that too.")
         end
         Step("Trade_BlackSmithing", "Want to craft something?",
-            "Press Professions, then Record. You'll see what each character can make, and who has the materials.")
+            #ns.UnrecordedProfessions() > 0
+                and "Press Professions, then Record. You'll see what each character can make, and who has the materials."
+                or "Press Professions to see what each character can make, and who has the materials.")
         if known > 1 then
             Step("INV_Letter_15", "Send materials to another character",
                 "At a mailbox, AltGlance's Send materials panel opens. Choose who gets them, go to the Send Mail tab, then press Send on the panel.")

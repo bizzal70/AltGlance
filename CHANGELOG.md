@@ -1,5 +1,12 @@
 # AltGlance
 
+## 0.28.1
+
+- **Profession planner, easier to read on a handheld:** with large text, a material's two lines ran into each other. Each row now makes room for its text.
+- The line above the Craft button is no longer cut short, the Green and Yellow lines no longer run under the buttons, and long recipe names get the whole row.
+- The planner, Options, Reputation and Cooldowns windows are solid now: the list behind them showed through.
+- How to use only mentions Record while a profession of yours still needs it.
+
 ## 0.28.0
 
 - **New: How to use.** One short page with pictures: getting your characters into the list, finding who has an item, crafting, sending materials, and cooldowns. New players see it once, the first time they open the list. Everyone can open it with **How to use** at the top of the list, or `/alts how`.
