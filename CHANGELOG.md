@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.27.4
+
+- **Recipes are no longer noted under the wrong profession.** If you opened one profession right after another, the first one's recipes could be saved as the second one's (Leatherworking recipes under Cooking). Now AltGlance waits until the game shows the right list. Lists already mixed up are taken out once; open that profession again to record it.
+
 ## 0.27.3
 
 - **Send materials leaves alone what you keep:** items with JunkMate's padlock are never mailed.

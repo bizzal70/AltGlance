@@ -2198,3 +2198,47 @@ do
     C_AutoComplete, Enum.AutoCompleteEntryFlag = nil, nil
     ns.db.chars, UnitGUID, GetUnitName, UnitName, ns.db.forgotten, ns.db.hidden = savedChars, savedGUID, savedName, savedUnit, savedForgotten, nil
 end
+
+-- 0.27.4: recipes noted under the right profession.
+do
+    local saved = { ns.db.recipes, C_TradeSkillUI, GetProfessions, GetProfessionInfo, C_Timer.After, ns.db.recipesChecked }
+    local me = ns.CurrentKey()
+    local BOOKS = { Leatherworking = { 501, 502, 503 }, Cooking = { 601, 602, 603, 604 } }
+    local name, shows, owners, timers = nil, nil, true, {}
+    C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
+    local function Run(times) for _ = 1, times do local list = timers; timers = {}; for _, fn in ipairs(list) do fn() end end end
+    GetProfessions = function() return 1, nil, nil, nil, 2 end
+    GetProfessionInfo = function(i) if i == 1 then return "Leatherworking", 1, 50, 75, 1, 0, 165 end return "Cooking", 1, 20, 75, 1, 0, 185 end
+    C_TradeSkillUI = {
+        GetBaseProfessionInfo = function() return { professionName = name } end,
+        GetAllRecipeIDs = function() return BOOKS[shows] end,
+        GetRecipeInfo = function(id) return { name = "Recipe " .. id, learned = true } end,
+        GetRecipeSchematic = function(id) return { outputItemID = id, reagentSlotSchematics = { { reagents = { { itemID = 7 } }, quantityRequired = 1, required = true, reagentType = 1 } } } end,
+        GetProfessionInfoByRecipeID = function(id)
+            if not owners then return nil end
+            return id < 600 and { professionName = "Leatherworking" } or { professionName = "Cooking" }
+        end,
+    }
+    for _, says in ipairs({ true, false }) do
+        owners, timers, ns.db.recipes = says, {}, {}
+        name, shows = "Leatherworking", "Leatherworking"
+        ns.ReadRecipes()
+        check(ns.db.recipes[me].Leatherworking and #ns.db.recipes[me].Leatherworking.list == 3, "Leatherworking is recorded")
+        name = "Cooking"   -- its name, still with the last list
+        ns.ReadRecipes(); Run(2)
+        check(ns.db.recipes[me].Cooking == nil, "the last profession's recipes aren't saved under the new name")
+        shows = "Cooking"; Run(3)
+        check(ns.db.recipes[me].Cooking and #ns.db.recipes[me].Cooking.list == 4, "once the right list is there, it's saved")
+    end
+    local function Book(...) local list = {}; for i, n in ipairs({ ... }) do list[i] = { name = n } end; return { list = list } end
+    ns.db.recipes = {
+        a = { Leatherworking = Book("Vest", "Boots", "Belt"), Cooking = Book("Vest", "Boots", "Belt") },
+        b = { Cooking = Book("Stew", "Roast"), Leatherworking = Book("Vest") },
+        c = { Alchemy = Book("X", "Y", "Z"), Tailoring = Book("X", "Y", "Z") },
+    }
+    ns.db.recipesChecked = nil
+    ns.CleanRecipes()
+    check(ns.db.recipes.a.Leatherworking and not ns.db.recipes.a.Cooking and ns.db.recipes.b.Cooking, "a list mixed up before is taken out, and the right one stays")
+    check(not ns.db.recipes.c.Alchemy and not ns.db.recipes.c.Tailoring, "when it can't tell which is right, both are recorded again")
+    ns.db.recipes, C_TradeSkillUI, GetProfessions, GetProfessionInfo, C_Timer.After, ns.db.recipesChecked = unpack(saved, 1, 6)
+end

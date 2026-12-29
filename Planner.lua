@@ -58,6 +58,126 @@ end
 -- Recording recipes while a profession window is open
 ---------------------------------------------------------------------------
 
+-- Going from one profession's window straight to another's, the game gives
+-- the new one's name while it still lists the old one's recipes (seen in
+-- saved data: 22 Leatherworking recipes under Cooking, noted a second
+-- apart). So: does this list belong to another profession of yours? Only a
+-- plain yes counts; an answer that says nothing changes nothing.
+function ns.RecipesOfAnother(api, profession, ids)
+    if type(api.GetProfessionInfoByRecipeID) ~= "function" or not (GetProfessions and GetProfessionInfo) then return false end
+    local others, mine = {}, { [profession] = true }
+    local found = { pcall(GetProfessions) }
+    for index = 2, 8 do
+        if found[index] then
+            local ok, name, _, _, _, _, _, line = pcall(GetProfessionInfo, found[index])
+            name, line = ok and Text(name), ok and Number(line)
+            if name == profession then
+                if line then mine[line] = true end
+            elseif name then
+                others[name] = true
+                if line then others[line] = true end
+            end
+        end
+    end
+    local theirs, own = 0, 0
+    for step = 0, 4 do
+        local id = ids[1 + math.floor(step * (#ids - 1) / 4)]
+        local ok, info = pcall(api.GetProfessionInfoByRecipeID, id)
+        if ok and type(info) == "table" then
+            local says = { Text(info.professionName) or false, Text(info.parentProfessionName) or false,
+                Number(info.professionID) or false, Number(info.parentProfessionID) or false }
+            local isMine, isOther = false, false
+            for _, what in ipairs(says) do
+                if what and mine[what] then isMine = true elseif what and others[what] then isOther = true end
+            end
+            if isMine then own = own + 1 elseif isOther then theirs = theirs + 1 end
+        end
+    end
+    return theirs > own
+end
+
+-- The same list as another profession's, a moment ago: most likely still
+-- that one's. (Three recipes or more: a short list can be alike.)
+function ns.SameRecipes(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" or #a ~= #b or #a < 3 then return false end
+    for index = 1, #a do if a[index] ~= b[index] then return false end end
+    return true
+end
+
+local readFrom = {}      -- profession -> the recipe IDs it was read from, this session
+local waits = 0          -- looks at a list that seems to be another profession's
+local MAX_WAITS = 6
+
+-- True while the list isn't this profession's (yet); looks again by itself.
+local function NotYet(api, profession, ids)
+    local another = ns.RecipesOfAnother(api, profession, ids)
+    local sameAs
+    for name, list in pairs(readFrom) do
+        if name ~= profession and ns.SameRecipes(list, ids) then sameAs = name end
+    end
+    if another or sameAs then
+        waits = waits + 1
+        if waits <= MAX_WAITS then
+            C_Timer.After(0.5, function() ns.Try("ReadRecipes", ns.ReadRecipes) end)
+            return true
+        end
+        waits = 0
+        if another then return true end
+        -- It stays the same: then it was the other one that was wrong.
+        readFrom[sameAs] = nil
+        local books = ns.db.recipes[ns.CurrentKey() or ""]
+        if books then books[sameAs] = nil end
+    end
+    waits = 0
+    readFrom[profession] = ids
+    return false
+end
+
+-- Two professions of one character with the very same recipes (three or more),
+-- noted before 0.27.4: the one that shares nothing with another character's
+-- book of that profession goes; when that can't tell, both do, until their
+-- windows are opened again.
+function ns.CleanRecipes()
+    local all = type(ns.db.recipes) == "table" and ns.db.recipes or {}
+    if ns.db.recipesChecked then return end
+    ns.db.recipesChecked = true
+    local function Names(book)
+        local names, n = {}, 0
+        for _, recipe in ipairs(type(book) == "table" and type(book.list) == "table" and book.list or {}) do
+            if recipe.name and not names[recipe.name] then names[recipe.name] = true; n = n + 1 end
+        end
+        return names, n
+    end
+    local function Shares(a, b) for name in pairs(a) do if b[name] then return true end end return false end
+    -- true: like another character's; false: unlike all of them; nil: no other.
+    local function Fits(owner, profession, names)
+        local fits
+        for key, books in pairs(all) do
+            local others, n = Names(key ~= owner and type(books) == "table" and books[profession] or nil)
+            if n > 0 then fits = fits or Shares(names, others) end
+        end
+        return fits
+    end
+    for key, books in pairs(all) do
+        local wrong = {}
+        for a, book in pairs(type(books) == "table" and books or {}) do
+            local names, n = Names(book)
+            for b, other in pairs(books) do
+                local otherNames, m = Names(other)
+                if a ~= b and n >= 3 and n == m then
+                    local same = true
+                    for name in pairs(names) do if not otherNames[name] then same = false; break end end
+                    if same then
+                        local fitsA, fitsB = Fits(key, a, names), Fits(key, b, names)
+                        wrong[a] = not (fitsA ~= false and fitsB == false) or nil
+                    end
+                end
+            end
+        end
+        for profession in pairs(wrong) do books[profession] = nil end
+    end
+end
+
 -- The current game's way: recipe IDs and their schematics.
 local function ReadModern(api)
     local base = Call(api.GetBaseProfessionInfo)
@@ -68,6 +188,7 @@ local function ReadModern(api)
     end
     local ids = Call(api.GetAllRecipeIDs)
     if not profession or type(ids) ~= "table" then return end
+    if #ids > 0 and NotYet(api, profession, ids) then return profession, {} end
     local basic = Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic
     local list = {}
     for _, recipeID in ipairs(ids) do
@@ -1351,6 +1472,7 @@ frame:SetScript("OnEvent", function(self, event)
     if not ns.db then return end
     if event == "PLAYER_LOGIN" then
         Settings()
+        ns.Try("CleanRecipes", ns.CleanRecipes)
         -- Registering an event this client does not have throws.
         for _, name in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
                 "TRADE_SKILL_UPDATE", "NEW_RECIPE_LEARNED", "MAIL_SHOW", "BAG_UPDATE_DELAYED", "TRADE_SKILL_CLOSE",
