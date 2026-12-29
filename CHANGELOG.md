@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.27.5
+
+- **Your controller's own button names everywhere.** The button hints in the list, Options, the planner and the Reputation and Cooldowns pages still used Xbox names. A PlayStation controller now shows Cross, Circle, Square and Triangle there, and a Nintendo one its own letters.
+- Also with the game's controller menus turned off: the names then follow the controller you hold.
+
 ## 0.27.4
 
 - **Recipes are no longer noted under the wrong profession.** If you opened one profession right after another, the first one's recipes could be saved as the second one's (Leatherworking recipes under Cooking). Now AltGlance waits until the game shows the right list. Lists already mixed up are taken out once; open that profession again to record it.

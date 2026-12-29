@@ -890,7 +890,7 @@ local function Refresh()
     -- With the game's cursor the bar under the window says which button does what.
     window.padHint:SetShown(ns.PadUsed())
     window.padHint:SetText(ns.PadCursorOn() and "A recipe is picked as you reach it."
-        or "Controller: D-pad picks a recipe (left/right: profession).  Left shoulder: add to plan.  Right shoulder: craft.  B: close.")
+        or ns.PadHints.Fill("Controller: {DPAD} picks a recipe (left/right: profession).  {LB}: add to plan.  {RB}: craft.  {B}: close.", 18))
 
     -- Record / Update: the playing character's professions not recorded
     -- yet first; otherwise the profession shown, if it is theirs.
@@ -932,7 +932,7 @@ local function Refresh()
         prompt.button.label:SetText(record.label:GetText())
         prompt.skip:SetShown(#crafters > 0)
         prompt.note:SetText("The game shows recipes only in the profession window, so each press opens one, reads it and closes it again."
-            .. (ns.PadUsed() and " With a controller, press the right shoulder button." or ""))
+            .. (ns.PadUsed() and ns.PadHints.Fill(" With a controller, press {RB}.", 18) or ""))
     end
     window.prev:SetShown(#crafters > 1)
     window.next:SetShown(#crafters > 1)
@@ -1248,7 +1248,7 @@ local function CreateWindow()
     -- With a controller: which buttons do what.
     window.padHint = Label(window, ns.Font("GameFontDisableSmall"))
     window.padHint:SetPoint("TOPLEFT", PAD + 4, -(LIST_TOP + ROWS * ROW_HEIGHT + 22))
-    window.padHint:SetText("Controller: D-pad picks a recipe (left/right: profession).  Left shoulder: add to plan.  Right shoulder: craft.  B: close.")
+    window.padHint:SetText(ns.PadHints.Fill("Controller: {DPAD} picks a recipe (left/right: profession).  {LB}: add to plan.  {RB}: craft.  {B}: close.", 18))
     legend:SetText("|cff66e666Green|r: can make now.  |cffffd133Yellow *|r: with materials from alts.")
 
     window.empty = Label(window, ns.Font("GameFontHighlight"), "CENTER")

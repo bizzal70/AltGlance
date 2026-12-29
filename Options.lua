@@ -150,7 +150,7 @@ local function Refresh()
     else
         bankLine:SetText("No bank alt yet: log in once to another character on this realm and faction, then choose them here.")
     end
-    padHint:SetText("Controller: D-pad up/down picks a row, right shoulder changes it, B closes.")
+    padHint:SetText(ns.PadHints.Fill("Controller: {DPAD} up/down picks a row, {RB} changes it, {B} closes.", 18))
     padHint:SetShown(gamepad and not cursor)   -- the bar under the window says it
 end
 ns.RefreshOptions = Refresh
@@ -278,7 +278,7 @@ local function CreateWindow()
     y = y - 18
     padHint = Label(window, "GameFontDisableSmall")
     padHint:SetPoint("TOPLEFT", PAD, y)
-    padHint:SetText("Controller: D-pad up/down picks a row, right shoulder changes it, B closes.")
+    padHint:SetText(ns.PadHints.Fill("Controller: {DPAD} up/down picks a row, {RB} changes it, {B} closes.", 18))
     y = y - 18 - PAD
     window:SetSize(WIDTH, -y)
 end

@@ -472,7 +472,7 @@ local function Refresh()
     -- Mouse words for the mouse, controller words for a controller.
     footerHint:SetText(not ns.PadUsed() and "Click a heading to sort."
         or ns.PadCursorOn() and ""   -- the bar under the window says it
-        or "D-pad scrolls.  B closes.")
+        or ns.PadHints.Fill("{DPAD} scrolls.  {B} closes.", 18))
     if ns.PadCursorOn() then footerHint:Hide() else ns.FitFooter(footerLabel, footerHint, (tonumber(window:GetWidth()) or 0) - PADDING * 2) end
 end
 
@@ -487,7 +487,7 @@ function ns.FitFooter(label, hint, room)
     hint:Show()
     if Fits() then return end
     if ns.PadUsed() then
-        hint:SetText("B closes.")
+        hint:SetText(ns.PadHints.Fill("{B} closes.", 18))
         if Fits() then return end
     end
     hint:Hide()

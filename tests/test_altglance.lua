@@ -1014,9 +1014,17 @@ do
     AltGlancePlannerPadPADLSHOULDER.__scripts.OnClick(AltGlancePlannerPadPADLSHOULDER)
     check(added, "the left shoulder adds to the plan")
     planner.add.Click = nil
-    check(AltGlancePlanner.padHint:GetText():find("Left shoulder: add to plan", 1, true) ~= nil
-        and AltGlancePlanner.padHint:GetText():find("Right shoulder: craft", 1, true) ~= nil
+    check(AltGlancePlanner.padHint:GetText():find("LB: add to plan", 1, true) ~= nil
+        and AltGlancePlanner.padHint:GetText():find("RB: craft", 1, true) ~= nil
         and not AltGlancePlanner.padHint:GetText():find("X:", 1, true), "the planner's controller line names the shoulder buttons")
+    -- The same line in the names of the controller in use.
+    local savedPad = C_GamePad
+    C_GamePad = { GetActiveDeviceID = function() return 1 end, GetDeviceMappedState = function() return { labelStyle = "Shapes" } end }
+    ns.RefreshPlanner()
+    local ps = AltGlancePlanner.padHint:GetText()
+    check(ps:find("L1: add to plan", 1, true) and ps:find("R1: craft", 1, true) and ps:find("Circle: close", 1, true), "with PlayStation's names on a PlayStation controller: " .. tostring(ps))
+    C_GamePad = savedPad
+    ns.RefreshPlanner()
     check(pcall(ns.PlannerStep, 1) and pcall(ns.PlannerStep, -1), "the D-pad steps through the recipes")
     AltGlancePlannerPadPAD2.__scripts.OnClick(AltGlancePlannerPadPAD2)
     check(not planner:IsShown(), "B closes the planner")

@@ -295,8 +295,8 @@ local function Refresh()
     elseif cursor then
         footerHint:SetText("Land on a row for details.")
     else
-        footerHint:SetText(page == "reputation" and "LB / RB switch page.  D-pad picks a row; left or right: whose.  B closes."
-            or "LB / RB switch page.  D-pad picks a row.  B closes.")
+        footerHint:SetText(ns.PadHints.Fill(page == "reputation" and "{LB} / {RB} switch page.  {DPAD} picks a row; left or right: whose.  {B} closes."
+            or "{LB} / {RB} switch page.  {DPAD} picks a row.  {B} closes.", 18))
     end
 end
 ns.RefreshPages = function()

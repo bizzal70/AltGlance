@@ -149,7 +149,7 @@ Tick their box in the list's **Bank alt** column, press the **Bank alt** row in 
 
 ## Controller
 
-With a game controller, the game's own cursor goes into AltGlance's windows (the list, Options, the profession planner, the Reputation and Cooldowns pages, and the craft plan card once you open it with `/alts plan`): the **D-pad** moves it and **A** presses what it is on. A character's details, a column's full name or an item's holders show as the cursor reaches them, as they would under the mouse. In the list and on the Reputation and Cooldowns pages, moving past the last row shown scrolls on to the next (headings are skipped); in the planner, a recipe is picked as the cursor reaches it.
+With a game controller, the game's own cursor goes into AltGlance's windows (the list, Options, the profession planner, the Reputation and Cooldowns pages, and the craft plan card once you open it with `/alts plan`): the **D-pad** moves it and **A** presses what it is on. A character's details, a column's full name or an item's holders show as the cursor reaches them, as they would under the mouse. In the list and on the Reputation and Cooldowns pages, moving past the last row shown scrolls on to the next (headings are skipped); in the planner, a recipe is picked as the cursor reaches it. This page uses the Xbox names: on a PlayStation controller A is Cross, B is Circle, X is Square and Y is Triangle, and on a Nintendo one A and B, and X and Y, are the other way around.
 
 | Button | List | Profession planner | Options | Reputation / Cooldowns |
 |---|---|---|---|---|
