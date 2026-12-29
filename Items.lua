@@ -360,7 +360,7 @@ function ns.ItemUses(itemID)
     return list
 end
 
--- "You, Bizshann, Bizzaal", in their class colours; "7 characters" when
+-- "You, Hadley, Corwin", in their class colours; "7 characters" when
 -- there are many. First names, unless two of them share one.
 local function WhoKnows(keys, all)
     if not all and #keys > USES_NAMES then

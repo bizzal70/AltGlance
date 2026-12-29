@@ -112,7 +112,7 @@
 
 ## 0.22.0
 
-- **Craft plan reminders:** plan a craft on the character who'll make it (with AuctionMate, press "Plan this craft here" beside the profession window; or Add to plan in /alts prof), then log in to your other characters: on any that holds something the crafter still needs (same realm and faction), a card says exactly what to send ("Craft plan for Shannizz Wolfbane. Making: Spiced Wolf Meat x5. Send from you: Stringy Wolf Meat 3, Mild Spices 2"), what your other characters hold, and what nobody has yet, with a button to put that on AuctionMate's shopping list. At any mailbox, Send materials already sends it. On the crafter, the card says what's still on its way and from whom, then "You have everything" with Clear plan. `/alts plan` shows it any time; drag it where you like.
+- **Craft plan reminders:** plan a craft on the character who'll make it (with AuctionMate, press "Plan this craft here" beside the profession window; or Add to plan in /alts prof), then log in to your other characters: on any that holds something the crafter still needs (same realm and faction), a card says exactly what to send ("Craft plan for Mirelle Stonefield. Making: Spiced Wolf Meat x5. Send from you: Stringy Wolf Meat 3, Mild Spices 2"), what your other characters hold, and what nobody has yet, with a button to put that on AuctionMate's shopping list. At any mailbox, Send materials already sends it. On the crafter, the card says what's still on its way and from whom, then "You have everything" with Clear plan. `/alts plan` shows it any time; drag it where you like.
 - New file: needs a full restart of the game (not just /reload).
 
 ## 0.21.2
@@ -210,7 +210,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.12.3
 
-- **A character with nothing recorded gets a big Record button** in the middle of the profession planner ("Shannin Wolfbane has no recipes recorded yet."), instead of someone else's recipes. Each press records one profession; once one is recorded the planner shows it. **Look at my other characters** puts it aside until the planner is next opened. With a controller, Y presses it.
+- **A character with nothing recorded gets a big Record button** in the middle of the profession planner ("Tamsin Stonefield has no recipes recorded yet."), instead of someone else's recipes. Each press records one profession; once one is recorded the planner shows it. **Look at my other characters** puts it aside until the planner is next opened. With a controller, Y presses it.
 
 ## 0.12.2
 
@@ -253,7 +253,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.10.3
 
-- Profession planner: a button beside the **<** and **>** arrows, named after the character you are playing ("Bizzall"), goes straight back to their professions after browsing your other characters. It is dimmed while you are already there.
+- Profession planner: a button beside the **<** and **>** arrows, named after the character you are playing ("Rowan"), goes straight back to their professions after browsing your other characters. It is dimmed while you are already there.
 
 ## 0.10.2
 
@@ -281,7 +281,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.8.2
 
-- Profession planner tidied up: **Craft** and **Add to plan** are now two large buttons along the bottom (Craft no longer overlaps Most), with the reason Craft can't be pressed shown just above it. Each material's line reads "Shannbizz has 2 - Alts: Bizzall 8, Shannizz 8 +7 on the other faction": the characters who can mail it come first, the other faction is summed up. The window is a little taller, showing more recipes and materials.
+- Profession planner tidied up: **Craft** and **Add to plan** are now two large buttons along the bottom (Craft no longer overlaps Most), with the reason Craft can't be pressed shown just above it. Each material's line reads "Elowen has 2 - Alts: Rowan 8, Mirelle 8 +7 on the other faction": the characters who can mail it come first, the other faction is summed up. The window is a little taller, showing more recipes and materials.
 
 ## 0.8.1
 
@@ -342,7 +342,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.6.1
 
-- **Full names.** Forever characters have a first and a last name, and first names are not unique, so AltGlance now records each character's full name (as Shannizz Wolfbane) and shows it in the list and tooltips. It is learned the next time you log in to each character.
+- **Full names.** Forever characters have a first and a last name, and first names are not unique, so AltGlance now records each character's full name (as Mirelle Stonefield) and shows it in the list and tooltips. It is learned the next time you log in to each character.
 - **Safer mail.** Send materials and the bank alt now use full names only: a character appears on the panel once their full name is known. Right before each mail goes, AltGlance checks again that it is one of your characters on the same realm and faction, and sends nothing otherwise.
 
 ## 0.6.0

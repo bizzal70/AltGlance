@@ -133,7 +133,7 @@ end
 
 -- The realm name, or nil when the game gives an empty one. Only
 -- GetRealmName: on Forever, UnitFullName's "realm" is the character's last
--- name ("Wolfbane", seen 2026-11-22), as with UnitName's second value.
+-- name ("Stonefield", seen 2026-11-22), as with UnitName's second value.
 local function ReadRealm()
     local ok, realm = pcall(GetRealmName)
     if ok and Usable(realm) and type(realm) == "string" and realm ~= "" then return realm end
@@ -643,8 +643,8 @@ function ns.Snapshot(part)
     end
 
     -- Forever characters have a first and a last name, and first names are
-    -- not unique: UnitName gives "Shannizz" plus "Wolfbane" as a second
-    -- value, GetUnitName("player", true) gives "Shannizz Wolfbane" (seen in
+    -- not unique: UnitName gives "Mirelle" plus "Stonefield" as a second
+    -- value, GetUnitName("player", true) gives "Mirelle Stonefield" (seen in
     -- game 2026-11-17). The full name is what tells characters apart, and
     -- what mail is sent to.
     local first, second = UnitName("player")
@@ -883,7 +883,7 @@ local function FindByName(text)
     text = text:lower()
     local found
     for key, record in pairs(ns.db.chars) do
-        -- By the start of the first name, or of the full name ("shanbizz g").
+        -- By the start of the first name, or of the full name ("elowen g").
         local full = ns.DisplayName(record):lower()
         if (record.name and record.name:lower():sub(1, #text) == text and not text:find(" ", 1, true))
                 or full:sub(1, #text) == text then

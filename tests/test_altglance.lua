@@ -305,7 +305,7 @@ check(#ns.MailRecipients() == 0, "a character whose full name is not known yet i
 ns.RefreshMailPanel()
 check(panel.questNote:GetText():find("Log in to Mirabel", 1, true) ~= nil, "and the panel says why nobody is offered: " .. tostring(panel.questNote:GetText()))
 ns.db.chars["Player-1"].fullName = "Mirabel Brightwater"
-ns.db.chars["Player-2"].fullName = "Tolan Grimbane"
+ns.db.chars["Player-2"].fullName = "Tolan Oakheart"
 ns.RefreshMailPanel()
 check(panel and panel:IsShown(), "opening the mailbox shows the Send materials panel")
 local list = ns.MailRecipients()
@@ -325,9 +325,9 @@ end
 -- another character on the same realm server (the number in the GUID).
 do
     local chars = ns.db.chars
-    chars["Player-77-0A"] = { name = "Bizzall", fullName = "Bizzall Wolfbane", realm = "", faction = "Alliance" }
-    chars["Player-77-0B"] = { name = "Shannbizz", fullName = "Shannbizz Wolfbane", realm = "CAMWOW Realm 10", faction = "Alliance" }
-    chars["Player-78-0C"] = { name = "Farbizz", fullName = "Farbizz Wolfbane", realm = "CAMWOW Realm 9", faction = "Alliance" }
+    chars["Player-77-0A"] = { name = "Rowan", fullName = "Rowan Stonefield", realm = "", faction = "Alliance" }
+    chars["Player-77-0B"] = { name = "Elowen", fullName = "Elowen Stonefield", realm = "CAMWOW Realm 10", faction = "Alliance" }
+    chars["Player-78-0C"] = { name = "Farley", fullName = "Farley Stonefield", realm = "CAMWOW Realm 9", faction = "Alliance" }
     check(ns.RealmOf("Player-77-0A", chars["Player-77-0A"]) == "CAMWOW Realm 10", "an empty realm name is filled in from a character on the same realm server")
     chars["Player-77-0A"].realm = "CAMWOWRealm10"
     check(ns.RealmOf("Player-77-0A", chars["Player-77-0A"]) == "CAMWOW Realm 10"
@@ -753,14 +753,14 @@ check(ok, "a surprise from the game while recording does not raise an error")
 UnitXPMax = function() return ME.xpMax end
 
 -- The profession planner. Aaron (Alliance, being played) is the crafter;
--- Bizz is Alliance on the same realm, Hordie is Horde.
+-- Perrin is Alliance on the same realm, Hordie is Horde.
 ITEM_NAMES[2320], ITEM_NAMES[2996] = "Coarse Thread", "Bolt of Linen Cloth"
 CATEGORY[2320] = { 7, 11 }
 ME.items = { [0] = { { 2589, 3 } } }
 Fire("BAG_UPDATE_DELAYED")
 ns.db.chars["Player-3"].fullName = "Aaron Stone"
 ns.db.chars["Player-3"].bankItems = {}
-ns.db.chars["Player-5"] = { name = "Bizz", fullName = "Bizz Wolf", realm = "Stonehold", faction = "Alliance", classFile = "MAGE",
+ns.db.chars["Player-5"] = { name = "Perrin", fullName = "Perrin Wolf", realm = "Stonehold", faction = "Alliance", classFile = "MAGE",
     bagItems = { [2589] = 30, [2320] = 2 }, bankItems = {} }
 ns.db.chars["Player-6"] = { name = "Hordie", fullName = "Hordie Grim", realm = "Stonehold", faction = "Horde",
     bagItems = { [2320] = 9 } }
@@ -801,9 +801,9 @@ Fire("TRADE_SKILL_SHOW"); RunTimers()
 book = ns.db.recipes["Player-3"].Tailoring
 
 local own, all = ns.Makeable("Player-3", book.list[1])
-check(own == 1 and all == 16, "Bolt of Linen: 1 with Aaron's own linen, 16 with Bizz's too")
+check(own == 1 and all == 16, "Bolt of Linen: 1 with Aaron's own linen, 16 with Perrin's too")
 own, all = ns.Makeable("Player-3", book.list[2])
-check(own == 0 and all == 2, "Linen Bag: none alone, 2 with Bizz's thread (the Horde character's cannot be mailed)")
+check(own == 0 and all == 2, "Linen Bag: none alone, 2 with Perrin's thread (the Horde character's cannot be mailed)")
 local mine, alts, others = ns.ReagentStock("Player-3", 2320)
 check(mine == 0 and alts == 2 and #others == 2 and others[1].record.name == "Hordie" and not others[1].mailable and others[2].mailable,
     "who holds a material: every character, the other faction marked as not mailable")
@@ -854,7 +854,7 @@ check(#ns.db.plan.items == 1 and ns.db.plan.items[1].count == 3, "adding the sam
 ns.db.plan.items[1].count = 2
 AltGlancePlanner:Hide()
 
-ME = { guid = "Player-5", name = "Bizz", class = "Mage", classFile = "MAGE", level = 20, money = 50000, zone = "Stormwind",
+ME = { guid = "Player-5", name = "Perrin", class = "Mage", classFile = "MAGE", level = 20, money = 50000, zone = "Stormwind",
     xp = 1, xpMax = 10, rested = 0, resting = true, professions = {},
     bags = { [0] = { 16, 10 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } },
     items = { [0] = { { 2589, 20 }, { 2589, 10 }, { 2320, 2 }, { 2770, 5 } } } }
@@ -976,7 +976,7 @@ do
         AltGlancePlanner.next.__scripts.OnClick(AltGlancePlanner.next)
     end
     record.__scripts.OnClick(record)
-    check(printed[#printed]:find("Log in to Bizz Wolf", 1, true) ~= nil, "and says who to log in to: " .. tostring(printed[#printed]))
+    check(printed[#printed]:find("Log in to Perrin Wolf", 1, true) ~= nil, "and says who to log in to: " .. tostring(printed[#printed]))
     ns.db.recipes["Player-5"] = nil
 end
 
@@ -1168,7 +1168,7 @@ do
     if AltGlancePlanner:IsShown() then AltGlancePlanner:Hide() end
     ns.TogglePlanner()
     local prompt = AltGlancePlanner.recordPrompt
-    check(prompt:IsShown() and prompt.text:GetText():find("Bizz Wolf has no recipes recorded yet", 1, true) ~= nil,
+    check(prompt:IsShown() and prompt.text:GetText():find("Perrin Wolf has no recipes recorded yet", 1, true) ~= nil,
         "a character with nothing recorded is offered the big Record button: " .. tostring(prompt.text:GetText()))
     check(prompt.button.label:GetText() == "Record my Mining (1 more)", "naming the next profession: " .. tostring(prompt.button.label:GetText()))
     prompt.skip.__scripts.OnClick(prompt.skip)
@@ -1180,7 +1180,7 @@ do
     prompt.button.__scripts.OnClick(prompt.button)
     for _ = 1, 40 do RunTimers() end
     check(ns.db.recipes["Player-5"] and ns.db.recipes["Player-5"]["First Aid"] ~= nil and not prompt:IsShown()
-        and AltGlancePlanner.crafter:GetText():find("Bizz Wolf", 1, true) ~= nil,
+        and AltGlancePlanner.crafter:GetText():find("Perrin Wolf", 1, true) ~= nil,
         "pressing it records their professions, then shows them: " .. tostring(AltGlancePlanner.crafter:GetText()))
     ns.db.recipes["Player-5"] = nil
     ME.guid = realGuid
@@ -1511,8 +1511,8 @@ do
     local savedGUID, savedChars, savedPlan = UnitGUID, ns.db.chars, ns.db.plan
     local function As(key) UnitGUID = function() return key end end
     ns.db.chars = {
-        ["Player-91-0001"] = { name = "Crafter", fullName = "Shannizz Wolfbane", faction = "Alliance", bagItems = { [2672] = 1 } },
-        ["Player-91-0002"] = { name = "Alt", fullName = "Bizzaal Wolfsbane", faction = "Alliance", bagItems = { [2672] = 3, [2678] = 1 } },
+        ["Player-91-0001"] = { name = "Crafter", fullName = "Mirelle Stonefield", faction = "Alliance", bagItems = { [2672] = 1 } },
+        ["Player-91-0002"] = { name = "Alt", fullName = "Corwin Brookfield", faction = "Alliance", bagItems = { [2672] = 3, [2678] = 1 } },
         ["Player-91-0003"] = { name = "Bank", fullName = "Bank Alt", faction = "Alliance", bankItems = { [2678] = 1 } },
         ["Player-91-0004"] = { name = "Horde", fullName = "Other Side", faction = "Horde", bagItems = { [2678] = 50 } },
     }
@@ -1528,7 +1528,7 @@ do
     local view = ns.PlanView()
     check(not view.me and view.send[2672] == 3 and view.send[2678] == 1, "on the alt: send 3 meat and 1 spice from here")
     check(view.onTheWay["Bank Alt"][2678] == 1 and view.missing[2678] == 2 and not view.missing[2672], "1 spice from the bank alt; 2 spices nobody has (the other faction's don't count)")
-    check(ns.ShowPlanCard() and ns.PlanCard():IsShown() and ns.PlanCard().title:GetText() == "Craft plan for Shannizz Wolfbane"
+    check(ns.ShowPlanCard() and ns.PlanCard():IsShown() and ns.PlanCard().title:GetText() == "Craft plan for Mirelle Stonefield"
         and ns.PlanCard().send:GetText():find("Send from you:", 1, true), "the card shows on the alt: " .. tostring(ns.PlanCard().send:GetText()))
     local shopped
     AuctionMate_AddShopping = function(items, list) shopped = { items = items, list = list } end
@@ -1543,7 +1543,7 @@ do
     check(not ns.ShowPlanCard() and not ns.PlanCard():IsShown(), "no card on a character with nothing to send")
     -- On the crafter: waiting, then everything there.
     As("Player-91-0001")
-    check(ns.ShowPlanCard() and ns.PlanCard().title:GetText() == "Your craft plan" and ns.PlanCard().others:GetText():find("Bizzaal Wolfsbane", 1, true),
+    check(ns.ShowPlanCard() and ns.PlanCard().title:GetText() == "Your craft plan" and ns.PlanCard().others:GetText():find("Corwin Brookfield", 1, true),
         "on the crafter: what's on its way and from whom")
     ns.db.chars["Player-91-0001"].bagItems = { [2672] = 4, [2678] = 4 }
     ns.ShowPlanCard()
@@ -1886,7 +1886,7 @@ do
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
     local function Run() local list = timers; timers = {}; for _, fn in ipairs(list) do fn() end end
     ns.db.chars = {
-        ["Player-60-0001"] = { name = "Bizzal", fullName = "Bizzal Stone", classFile = "MAGE", faction = "Alliance" },
+        ["Player-60-0001"] = { name = "Dorian", fullName = "Dorian Stone", classFile = "MAGE", faction = "Alliance" },
         ["Player-60-0002"] = { name = "Alyssa", fullName = "Alyssa Stone", classFile = "PRIEST", faction = "Alliance" },
         ["Player-60-0003"] = { name = "Nobody", fullName = "Nobody Stone", classFile = "ROGUE", faction = "Alliance" },
     }
@@ -1965,7 +1965,7 @@ do
     SlashCmdList.ALTGLANCE("cd")
     check(AltGlancePages:IsShown() and ns.db.page == "cooldowns", "/alts cd opens the Cooldowns page")
     local rows = AltGlancePages.rowList.rows
-    check(rows[1].line.kind == "header" and rows[1].text:GetText() == "Bizzal Stone  (you)" and rows[1].padSkip,
+    check(rows[1].line.kind == "header" and rows[1].text:GetText() == "Dorian Stone  (you)" and rows[1].padSkip,
         "each character's name heads their lines")
     check(rows[2].text:GetText() == "Transmute" and rows[2].right:GetText() == "Ready", "what's ready first, in green: Ready")
     local texts = {}
@@ -1991,11 +1991,11 @@ do
     -- The login line: once a session, off with the Options row or /alts cd chat.
     ns.cooldownAnnounced = false
     local before = #printed
-    check(ns.AnnounceReady() == 1 and printed[#printed]:find("AltGlance|r: Transmute is ready on Bizzal Stone.", 1, true),
+    check(ns.AnnounceReady() == 1 and printed[#printed]:find("AltGlance|r: Transmute is ready on Dorian Stone.", 1, true),
         "at login, chat says what's ready: " .. tostring(printed[#printed]))
     check(ns.AnnounceReady() == 0 and #printed == before + 1, "once a session")
     ns.db.cooldowns["Player-60-0002"][18560].ready = clock - 10
-    check(ns.ReadyLine():find("^Ready now: ") and ns.ReadyLine():find("Transmute on Bizzal Stone", 1, true)
+    check(ns.ReadyLine():find("^Ready now: ") and ns.ReadyLine():find("Transmute on Dorian Stone", 1, true)
         and ns.ReadyLine():find("Mooncloth on Alyssa Stone", 1, true),
         "several ready: one line naming them all: " .. tostring(ns.ReadyLine()))
     do
@@ -2003,7 +2003,7 @@ do
         local names = {}
         for _, item in ipairs(list) do names[#names + 1] = item.name .. " on " .. item.who end
         names = table.concat(names, ", ")
-        check(#list == 2 and names:find("Transmute on Bizzal Stone", 1, true) and names:find("Mooncloth on Alyssa Stone", 1, true),
+        check(#list == 2 and names:find("Transmute on Dorian Stone", 1, true) and names:find("Mooncloth on Alyssa Stone", 1, true),
             "the Toolkit's next page gets the same ones: " .. names)
     end
     SlashCmdList.ALTGLANCE("cd chat")
@@ -2085,8 +2085,8 @@ do
     local key = "Player-91-0002"
     UnitGUID = function() return key end
     ns.db.chars = {
-        ["Player-91-0001"] = { name = "Crafter", fullName = "Shannizz Wolfbane", faction = "Alliance", bagItems = {} },
-        ["Player-91-0002"] = { name = "Alt", fullName = "Bizzaal Wolfsbane", faction = "Alliance", bagItems = { [2672] = 3 } },
+        ["Player-91-0001"] = { name = "Crafter", fullName = "Mirelle Stonefield", faction = "Alliance", bagItems = {} },
+        ["Player-91-0002"] = { name = "Alt", fullName = "Corwin Brookfield", faction = "Alliance", bagItems = { [2672] = 3 } },
     }
     ns.db.plan = { to = "Player-91-0001", items = { { name = "Stew", profession = "Cooking", count = 1, reagents = { { id = 2672, n = 2 } } } } }
     C_AddOns = { IsAddOnLoaded = function(name) return name == "MailMate" end }

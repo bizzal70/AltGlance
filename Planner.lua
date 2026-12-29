@@ -772,7 +772,7 @@ local function PlanText()
     return ("Plan for %s: %s."):format(ns.DisplayName(ns.db.chars[plan.to]), table.concat(parts, ", "))
 end
 
--- "Alts: Bizzall 8, Shannizz 8   +16 on the other faction"
+-- "Alts: Rowan 8, Mirelle 8   +16 on the other faction"
 local function OthersText(others)
     local parts, more, elsewhere = {}, 0, { realm = 0, faction = 0, name = 0 }
     for _, other in ipairs(others) do
