@@ -747,7 +747,8 @@ end
 local KEPT_FIELDS = { "recipes", "reps", "cooldowns", "lockouts" }
 
 -- Takes a character who is no longer on the account off every list, keeping
--- their record aside (db.hidden) in case they come back.
+-- their record aside (db.hidden) for a minute, in case their name was only
+-- late; then it is erased (ns.EraseGone).
 function ns.Hide(key)
     local record = ns.db.chars[key]
     if not record then return end
@@ -808,7 +809,8 @@ function ns.CheckAccount()
             people[#people + 1] = { key = key, fullName = record.fullName }
         end
     end
-    local gone, known, unknown = ns.GoneFromAccount(people)
+    ns.db.known = type(ns.db.known) == "table" and ns.db.known or {}
+    local gone, known, unknown = ns.GoneFromAccount(people, ns.db.known)
     ns.db.accountCheck = { at = time(), known = known, unknown = unknown }
     -- Deleted and made again under the same name: only the newer one is real.
     local newest = {}
@@ -826,15 +828,15 @@ function ns.CheckAccount()
     for _, one in ipairs(gone) do names[#names + 1] = ns.Hide(one.key) end
     if #names > 0 then
         table.sort(names)
-        ns.Print(("%s: not on your account any more, so taken off the list. Playing them again brings them back."):format(table.concat(names, ", ")))
+        ns.Print(("%s: not on your account any more, so taken off the list."):format(table.concat(names, ", ")))
     end
+    ns.EraseGone(ns.db, { "hidden" })
     if (changed or #names > 0) and ns.RefreshWindow then ns.RefreshWindow() end
 end
 
 -- Now, and again once a "no" may be believed.
 function ns.CheckAccountSoon()
-    ns.Try("CheckAccount", ns.CheckAccount)
-    if C_Timer and C_Timer.After then C_Timer.After(6, function() ns.Try("CheckAccount", ns.CheckAccount) end) end
+    ns.AskAccount(function() ns.Try("CheckAccount", ns.CheckAccount) end)
 end
 
 -- Removes a character's record. Returns their name if there was one.

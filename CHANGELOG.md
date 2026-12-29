@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.27.1
+
+- **Deleted characters go by themselves on small accounts too.** With only one or two other characters, a deleted one used to stay until you removed it by hand. Now it goes the next day you play, once the addon has seen it on your account.
+- **Nothing is kept of a deleted character.** They used to be hidden with their record kept; now it is erased.
+
 ## 0.27.0
 
 - **With a controller, tooltips no longer cover the window.** With room beside the window, the tooltip sits there. With no room, as on a handheld, the list stays clear and the line of button hints says **X Details**: X shows the tooltip under or over the row you're on, and keeps showing it as you move. X again puts it away. X keeps its usual job when there is nothing to show.

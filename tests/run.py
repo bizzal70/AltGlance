@@ -65,3 +65,14 @@ try:
 except Exception as error:
     print(f"test_pad.lua: ERROR: {error}")
     sys.exit(1)
+
+# Which characters still exist (Roster.lua).
+import lupa.lua51 as _lua51
+_roster = _lua51.LuaRuntime(unpack_returned_tuples=True)
+_roster.globals().ADDON_DIR = pathlib.Path(__file__).resolve().parent.parent.as_posix()
+try:
+    _roster.execute((pathlib.Path(__file__).resolve().parent / "test_roster.lua").read_text(encoding="utf-8"))
+    print("test_roster.lua: ALL PASSED")
+except Exception as error:
+    print(f"test_roster.lua: ERROR: {error}")
+    sys.exit(1)
