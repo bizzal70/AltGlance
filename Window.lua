@@ -618,6 +618,8 @@ local function CreateWindow()
     end
     window.cooldownsButton = PageButton("Cooldowns", 96, options, "cooldowns")
     window.reputationButton = PageButton("Reputation", 96, window.cooldownsButton, "reputation")
+    window.how = PageButton("How to use", 96, window.reputationButton)
+    window.how:SetScript("OnClick", function() ns.ShowHowTo(window) end)
 
     -- Column headings; the sortable ones are buttons. Placed by Layout.
     for _, column in ipairs(COLUMNS) do
@@ -681,13 +683,45 @@ function ns.ToggleWindow()
     if not window then CreateWindow() end
     if window:IsShown() then
         window:Hide()
-    else
+    elseif not ns.HowToFirst(window) then
         ns.Snapshot()
         Refresh()
         ns.ShowWindow(window, "windowPosition")
         ns.CheckAccountSoon()
     end
 end
+
+-- The steps "How to use" shows (HowTo.lua): with one character known, how
+-- the others get in; the mail only once there is someone to send to.
+ns.HOWTO = {
+    title = "How to use AltGlance",
+    back = "To see this again: How to use, at the top of AltGlance's list.",
+    toggle = "ToggleWindow",
+    shown = function() return window ~= nil and window:IsShown() end,
+    steps = function()
+        local steps, known = {}, 0
+        for _ in pairs(ns.db.chars) do known = known + 1 end
+        local function Step(icon, head, text)
+            steps[#steps + 1] = { icon = "Interface\\Icons\\" .. icon, head = head, text = text }
+        end
+        Step("INV_Misc_GroupLooking", "Log in once on each character",
+            "Then they're all in one list, with their level, gold and professions."
+            .. (known < 2 and " Only this one is known so far." or ""))
+        if ns.db.itemTooltip then
+            Step("INV_Misc_Bag_08", "Who has it?",
+                "Point at any item, and its tooltip says which of your characters have it. Open each one's bank once to count that too.")
+        end
+        Step("Trade_BlackSmithing", "Want to craft something?",
+            "Press Professions, then Record. You'll see what each character can make, and who has the materials.")
+        if known > 1 then
+            Step("INV_Letter_15", "Send materials to another character",
+                "At a mailbox, AltGlance's Send materials panel opens. Choose who gets them, go to the Send Mail tab, then press Send on the panel.")
+        end
+        Step("INV_Misc_PocketWatch_01", "Waiting for a transmute or a dungeon?",
+            "Press Cooldowns to see when each character can do it again.")
+        return steps
+    end,
+}
 
 -- Called when a record changes.
 function ns.RefreshWindow()

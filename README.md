@@ -32,6 +32,8 @@ Two more pages open from the **Reputation** and **Cooldowns** buttons at the top
 
 Click the AltGlance button on the minimap, or type `/alts` (or `/altglance`).
 
+New here? **How to use**, at the top of the list (or `/alts how`), is one short page with the few things to know. It shows by itself the first time a new player opens the list.
+
 A character appears in the list once you have logged in to them with AltGlance enabled, and their line is brought up to date each time you play them. Characters you have not played since installing it are not listed yet (while only one is known, the list says so).
 
 Every AltGlance window can be dragged by its title bar (the Send materials panel by any empty part), and opens where you left it next time. It is also shrunk to fit a small screen. **Put the AltGlance windows back in the middle**, in Options, undoes it.

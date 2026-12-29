@@ -83,6 +83,30 @@ local function PrintedCount(text)
     return n
 end
 check(PrintedCount("Thanks for installing AltGlance") == 1 and ns.db.welcomed == true, "a new install gets a welcome line")
+-- "How to use": first, once, for a new player (HowTo.lua).
+do
+    local page
+    local function Heads() local all = {} for _, s in ipairs(page.steps) do local t = s.head:GetText() if t and t ~= "" then all[#all + 1] = t end end return table.concat(all, " / ") end
+    local function Close() page:Hide(); page.__scripts.OnHide(page) end      -- the game says so when a window closes
+    check(ns.db.howToDue == true, "how to use: due for a new install")
+    SlashCmdList.ALTGLANCE("")
+    page = ns.howToPage
+    check(page and page:IsShown() and not AltGlanceWindow:IsShown() and not ns.db.howToDue, "how to use: first, before the list")
+    check(Heads() == "Log in once on each character / Who has it? / Want to craft something? / Waiting for a transmute or a dungeon?"
+        and page.steps[1].text:GetText():find("Only this one is known so far", 1, true), "how to use: with one character, how the others get in, and nothing about mail: " .. Heads())
+    Close()
+    check(AltGlanceWindow:IsShown(), "how to use: Got it goes on to the list")
+    ns.db.chars["Player-0-TEST"], ns.db.itemTooltip = { name = "Other" }, false
+    AltGlanceWindow.how.__scripts.OnClick(AltGlanceWindow.how)
+    check(page:IsShown() and not AltGlanceWindow:IsShown() and Heads():find("Send materials", 1, true) and not Heads():find("Who has it", 1, true),
+        "how to use: with a second one, the mail too; not the tooltips when they're off")
+    ns.db.chars["Player-0-TEST"], ns.db.itemTooltip = nil, true
+    -- The minimap button while the page is up: the same as Got it.
+    ns.ToggleWindow()
+    page.__scripts.OnHide(page)
+    check(AltGlanceWindow:IsShown() and not page:IsShown(), "how to use: asked for the list meanwhile, the list comes")
+    SlashCmdList.ALTGLANCE("")
+end
 -- Only one character known: the list says how the others get there.
 SlashCmdList.ALTGLANCE("")
 local hint

@@ -901,6 +901,8 @@ SlashCmdList.ALTGLANCE = function(msg)
     command = command:lower()
     if command == "" then
         ns.ToggleWindow()
+    elseif command == "how" or command == "howto" then
+        ns.ShowHowTo(AltGlanceWindow and AltGlanceWindow:IsShown() and AltGlanceWindow or nil)
     elseif command == "button" then
         ns.db.minimapButton = not ns.db.minimapButton
         ns.UpdateMinimapButton()
@@ -1086,6 +1088,7 @@ function ns.LoadSaved()
     AltGlanceDB.itemLinks = AltGlanceDB.itemLinks or {}
     if AltGlanceDB.welcomed == nil then AltGlanceDB.welcomed = not newInstall end
     ns.db = AltGlanceDB
+    if newInstall then ns.db.howToDue = true end    -- "How to use", once (HowTo.lua)
 end
 
 function ns.Welcome()

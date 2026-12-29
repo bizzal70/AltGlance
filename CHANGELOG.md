@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.28.0
+
+- **New: How to use.** One short page with pictures: getting your characters into the list, finding who has an item, crafting, sending materials, and cooldowns. New players see it once, the first time they open the list. Everyone can open it with **How to use** at the top of the list, or `/alts how`.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.27.5
 
 - **Your controller's own button names everywhere.** The button hints in the list, Options, the planner and the Reputation and Cooldowns pages still used Xbox names. A PlayStation controller now shows Cross, Circle, Square and Triangle there, and a Nintendo one its own letters.
