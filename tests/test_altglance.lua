@@ -256,7 +256,7 @@ local CATEGORY = { [774] = { 7, 11 }, [818] = { 7, 11 }, [999] = { 7, 11 }, [627
 C_Item = C_Item or {}
 C_Item.GetItemInfoInstant = function(id) local c = CATEGORY[id]; if c then return id, "", "", "", 0, c[1], c[2] end end
 ITEM_NAMES[2318], ITEM_NAMES[117] = "Light Leather", "Tough Jerky"
-ITEM_NAMES[1000], ITEM_NAMES[1001], ITEM_NAMES[1002] = "Green Sword", "Blue Vest", "Grey Boots"
+ITEM_NAMES[1000], ITEM_NAMES[1001], ITEM_NAMES[1002] = "Green Sword", "Blue Vest", "Gray Boots"
 ITEM_NAMES[999] = "Some Reagent"
 ITEM_NAMES[774], ITEM_NAMES[818], ITEM_NAMES[6271], ITEM_NAMES[6272] = "Malachite", "Tigerseye", "Pattern: Red Linen Vest", "Pattern: Bound"
 C_Container.GetContainerItemInfo = function(bag, slot)
@@ -311,6 +311,16 @@ check(panel and panel:IsShown(), "opening the mailbox shows the Send materials p
 local list = ns.MailRecipients()
 check(#list == 1 and list[1].record.fullName == "Mirabel Brightwater", "only characters this one can mail are offered: same realm and faction")
 check(#ns.MaterialsToSend() == 14, "ore, herbs, leather and cloth are picked up; food and soulbound items are not")
+do
+    local id = ns.MaterialsToSend()[1].id
+    JunkMate_IsKept = function(what) return what == id end
+    local clean = true
+    for _, item in ipairs(ns.MaterialsToSend()) do if item.id == id then clean = false end end
+    check(clean and #ns.MaterialsToSend() < 14, "what you keep in JunkMate is never sent")
+    JunkMate_IsKept = function() error("different") end
+    check(#ns.MaterialsToSend() == 14, "JunkMate misbehaving changes nothing")
+    JunkMate_IsKept = nil
+end
 -- Forever's GetRealmName can come back empty: the realm is then taken from
 -- another character on the same realm server (the number in the GUID).
 do
@@ -542,7 +552,7 @@ ME.items[1] = {}
 check(#ns.MaterialsToSend() == 0 and not ns.db.mailKinds.disenchant, "gear is never sent unless Gear to disenchant is turned on")
 panel.toggles.disenchant.__scripts.OnClick(panel.toggles.disenchant)
 local gearList = ns.MaterialsToSend()
-check(#gearList == 1 and gearList[1].id == 1000, "turned on: green, blue and purple gear not yet soulbound; not bound gear, not grey")
+check(#gearList == 1 and gearList[1].id == 1000, "turned on: green, blue and purple gear not yet soulbound; not bound gear, not gray")
 SecondOpinion_PlanMatch = function(link) return link:find("item:1000:", 1, true) and { "Meets your plan" } or nil end
 check(#ns.MaterialsToSend() == 0, "gear your SecondOpinion plan wants worn is never sent")
 SecondOpinion_PlanMatch = nil
@@ -2039,7 +2049,7 @@ do
         local f = facts[id]
         if f then return "Item", "link", f[1], 1, 1, "", "", 1, "", 1, 1, f[2], 0 end
     end
-    check(not ns.WorthHolderLines(1), "grey junk: no lines")
+    check(not ns.WorthHolderLines(1), "gray junk: no lines")
     check(ns.WorthHolderLines(2), "a white material keeps them")
     check(not ns.WorthHolderLines(3) and not ns.WorthHolderLines(5), "green and white gear: no lines")
     check(ns.WorthHolderLines(4), "blue gear keeps them")

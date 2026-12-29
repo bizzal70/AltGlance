@@ -11,8 +11,8 @@ AltGlance keeps a line on every character on your account and shows them all in 
 | Column | |
 |---|---|
 | Faction | Their faction's crest (Horde or Alliance). The row is faintly tinted red for the Horde, blue for the Alliance |
-| Character | Their name, in their class colour |
-| Realm | What kind of realm they are on: RP PvP, PvP, RP or Normal, in its own colour (read from the realm's name; blank if the name does not say) |
+| Character | Their name, in their class color |
+| Realm | What kind of realm they are on: RP PvP, PvP, RP or Normal, in its own color (read from the realm's name; blank if the name does not say) |
 | Level | |
 | Gold | With a total across all characters at the bottom, and each faction's own total (gold cannot cross between them) |
 | Last seen in | The zone they were in |
@@ -68,7 +68,7 @@ A character away long enough fills up their rested experience (one and a half le
 
 ## Reputation
 
-The **Reputation** page lists every faction any of your characters has met, under the game's own headings (factions nobody has met aren't shown). Each row shows the best standing among your characters, with a small bar in the game's standing colour (how far through that standing they are) and who it is. Hover a row, or land the controller's cursor on it, to see every character's standing with that faction, best first ("Honored 3200 / 12000").
+The **Reputation** page lists every faction any of your characters has met, under the game's own headings (factions nobody has met aren't shown). Each row shows the best standing among your characters, with a small bar in the game's standing color (how far through that standing they are) and who it is. Hover a row, or land the controller's cursor on it, to see every character's standing with that faction, best first ("Honored 3200 / 12000").
 
 The button at the top switches between **All characters** (the best of them) and **This character** (only the one you're playing, with their progress).
 
@@ -97,12 +97,12 @@ Hover over any item, in your bags, at a vendor, in a link in chat, anywhere, and
 | Tolan | 14 (bags 2, bank 12) |
 | Total | 40 |
 
-Each character is shown with their faction's crest, in their class colour, most first. To search instead, type `/alts find` and part of the item's name.
+Each character is shown with their faction's crest, in their class color, most first. To search instead, type `/alts find` and part of the item's name.
 
 - **Bags** are counted whenever they change while you play a character.
 - **The bank** can only be read while it is open, so each character's bank is counted the first time they open it with AltGlance 0.5.0 or later, and kept up to date each time after.
 - **Mail** sent to a character and not collected yet counts as theirs ("in the mail 4"). Items you are wearing are not counted.
-- Tooltips and `/alts find` list your characters on this realm and faction, since nothing crosses realms or factions in Forever; what your others hold is one grey line ("+12 on your other realms or the other faction").
+- Tooltips and `/alts find` list your characters on this realm and faction, since nothing crosses realms or factions in Forever; what your others hold is one gray line ("+12 on your other realms or the other faction").
 
 ## What a material is for
 
@@ -131,7 +131,7 @@ The filter at the top right shows all recipes, those you can make now, or those 
 Open any mailbox and a **Send materials** panel appears beside it:
 
 1. **To:** step through your other characters on the same realm and faction with **<** and **>** (mail cannot cross factions). It starts on your bank alt, or whoever you sent to last.
-2. **What:** turn each kind on or off: **Planned for crafting** (the profession planner's plan, sent to its crafter), **Ore & stone**, **Herbs**, **Leather**, **Cloth**, **Gems**, **Recipes & patterns** (not soulbound), **Fishing catch** (raw fish, other catches and clams), **Other trade goods** (every other crafting material), and **Gear to disenchant** (green, blue and purple weapons and armour that are not soulbound yet). The last five are off until you turn them on. One line above the rows says what's on ("All 10 kinds", "8 of 10 (not Gems, Fishing catch)"): tap it to fold the rows away (**Done**) and the panel is half as tall; tap it again (**Change**) to show them. It remembers which.
+2. **What:** turn each kind on or off: **Planned for crafting** (the profession planner's plan, sent to its crafter), **Ore & stone**, **Herbs**, **Leather**, **Cloth**, **Gems**, **Recipes & patterns** (not soulbound), **Fishing catch** (raw fish, other catches and clams), **Other trade goods** (every other crafting material), and **Gear to disenchant** (green, blue and purple weapons and armor that are not soulbound yet). The last five are off until you turn them on. One line above the rows says what's on ("All 10 kinds", "8 of 10 (not Gems, Fishing catch)"): tap it to fold the rows away (**Done**) and the panel is half as tall; tap it again (**Change**) to show them. It remembers which.
 3. **Send** (on the mailbox's Send Mail page): everything chosen is mailed, 12 stacks a mail (the game's limit), one mail after another until all of it is on its way. Chat says what went. You pay the usual postage.
 
 Materials a quest in your log asks you to collect stay in your bags too: enough stacks to cover the quest are kept, and the panel says which ("Kept for quests: Linen Cloth 10"). When you press Send, chat says it too, with why ("Kept 10 Linen Cloth in your bags: a quest in your log asks for 6."), and says so if it could not read a quest's goal. Soulbound items, food and everything else stay in your bags. You can also put any items on the Send Mail page yourself and press the panel's Send: that mail goes to your bank alt as it is (not one with money or C.O.D. on it, which is for the mailbox's own Send). Every button is big enough to tap, and works with a gamepad. Mail only ever goes to a character's **full name** (first and last, as Shannizz Wolfbane): first names are not unique in Forever. A character is offered once AltGlance knows their full name, which it learns the next time you log in to them, and right before each mail it checks again that it is one of yours on the same realm and faction.
@@ -168,7 +168,7 @@ With a controller, tooltips keep off the window: beside it where there is room. 
 
 ## Other languages
 
-AltGlance works on game clients in any language, with one exception: the **Fishing catch** kind in Send materials recognises fish by their English names. On other languages, fish the game files as trade goods are sent under **Other trade goods** instead, and any other fish stay in your bags.
+AltGlance works on game clients in any language, with one exception: the **Fishing catch** kind in Send materials recognizes fish by their English names. On other languages, fish the game files as trade goods are sent under **Other trade goods** instead, and any other fish stay in your bags.
 
 ## Found a bug?
 
@@ -218,6 +218,6 @@ To also upload to CurseForge and Wago, two things are needed once:
 
 Before each release: raise `## Version:` in `AltGlance.toc` and add the version to `CHANGELOG.md`.
 
-## Licence
+## License
 
 MIT. See `LICENSE`.

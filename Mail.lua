@@ -419,6 +419,13 @@ local function PlanGear(classID, link)
     return ok and lines ~= nil
 end
 
+-- On JunkMate's keep list (0.56.0+, the padlock): never sent.
+local function KeptByYou(id)
+    if type(JunkMate_IsKept) ~= "function" then return false end
+    local ok, kept = pcall(JunkMate_IsKept, id)
+    return ok and kept == true
+end
+
 -- The stacks in your bags of the kinds turned on: { bag, slot, itemID, count }.
 -- Gear your SecondOpinion plan wants worn is never among them.
 -- Stacks a quest in your log still needs are kept back, enough of them to
@@ -446,7 +453,7 @@ function ns.MaterialsToSend()
                 local ok, _, _, _, _, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, id)
                 local link = info.hyperlink
                 local name = Usable(link) and type(link) == "string" and link:match("%[(.-)%]") or nil
-                if ok and not PlanGear(classID, link) then
+                if ok and not PlanGear(classID, link) and not KeptByYou(id) then
                     for _, match in ipairs(wanted) do
                         if match(classID, subclassID, info.quality, id, name) then
                             local count = info.stackCount or 1

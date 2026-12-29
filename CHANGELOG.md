@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.27.3
+
+- **Send materials leaves alone what you keep:** items with JunkMate's padlock are never mailed.
+- American spelling throughout.
+
 ## 0.27.2
 
 - **Works with Bizzal's Forever Toolkit 0.10.0:** AltGlance tells the Toolkit's new "What should I do next?" list which profession cooldowns are ready.
@@ -33,7 +38,7 @@
 
 ## 0.25.2
 
-- "On your characters here" no longer shows on grey items, or on white and green gear. Materials and blue gear and better keep it.
+- "On your characters here" no longer shows on gray items, or on white and green gear. Materials and blue gear and better keep it.
 - The craft plan card keeps up as you send and collect, says when things are still in your mail or bank, and names MailMate's Quick send when you use MailMate.
 - The bottom hint no longer runs over the gold totals.
 
@@ -43,7 +48,7 @@
 
 ## 0.25.0
 
-- **New Reputation page** (the **Reputation** button at the top of the list, or `/alts rep`): every faction your characters have met, under the game's own headings, with the best standing among them, who has it, and a small bar in the game's standing colour. Hover a faction (or land the controller's cursor on it) to see every character's standing with it, best first. The button at the top switches between **All characters** and **This character**. Standings are read as you log in and whenever they change; folded headings in the game's reputation window are read too, and folded again afterwards.
+- **New Reputation page** (the **Reputation** button at the top of the list, or `/alts rep`): every faction your characters have met, under the game's own headings, with the best standing among them, who has it, and a small bar in the game's standing color. Hover a faction (or land the controller's cursor on it) to see every character's standing with it, best first. The button at the top switches between **All characters** and **This character**. Standings are read as you log in and whenever they change; folded headings in the game's reputation window are read too, and folded again afterwards.
 - **New Cooldowns page** (the **Cooldowns** button, or `/alts cd`): for each character, transmutes, Mooncloth and the Salt Shaker, with what's ready first ("Ready" in green) and the rest counting down ("in 1 day 4 hours"), plus the dungeons and raids they're locked to ("The Deadmines: locked, resets in 2 days"). Transmutes that come ready together show as one **Transmute** line. A character with nothing to track isn't listed.
 - **Cooldowns are read without crafting first:** at login AltGlance now checks the cooldown recipes each character knows, and the Salt Shaker in their bags, so a ready one shows as Ready straight away. The cooldowns and their lengths come from WoW Forever's own pages on Wowhead (Forever's are different from other versions of the game).
 - **One chat line at login** says what's ready ("AltGlance: Transmute is ready on Alyssa."), once a session (it used to repeat every five minutes). Off with the Options row or `/alts cd chat`. `/alts cd list` still prints everything in chat.
@@ -90,7 +95,7 @@
 
 ## 0.23.1
 
-- **The controller's Y:** a greyed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).
+- **The controller's Y:** a grayed-out button no longer takes the Y (pressing it did nothing, and the game took the press for its own), and the game's yellow pointer is put away if it stays on screen after a window closes (it held the stick and D-pad until the screen was tapped).
 
 ## 0.23.0
 
@@ -138,7 +143,7 @@
 
 A check-up of how AltGlance works with JunkMate and AuctionMate.
 
-- **This realm and faction first:** item tooltips and `/alts find` list your characters on this realm and faction (they're the ones who can mail it); what characters elsewhere hold is one grey line, "+12 on your other realms or the other faction", instead of being added into the total. The list's faction totals are this realm's ("Alliance here 3: 12g").
+- **This realm and faction first:** item tooltips and `/alts find` list your characters on this realm and faction (they're the ones who can mail it); what characters elsewhere hold is one gray line, "+12 on your other realms or the other faction", instead of being added into the total. The list's faction totals are this realm's ("Alliance here 3: 12g").
 - **Forgetting is complete:** `/alts forget` also drops that character's recipes, bank-alt choice and plan, and JunkMate 0.40.0 forgets them too, so it stops suggesting mail to a character you've deleted. Played again, they come back as usual.
 - **Bank alt tick box keeps the rules:** ticking the character you're playing, or one on another realm or faction, now says why it can't be the bank alt instead of ticking a box that does nothing (the same as `/alts bank`).
 - **The planner says why materials can't be sent:** "+8 on other realms", "+8 on the other faction" or "+8 waiting on the crafter's full name", instead of calling all of them the other faction.
@@ -149,7 +154,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.17.3
 
-- On a French game client, items a quest asks for ("Tissu de lin : 4/6") are now recognised and kept in your bags when you send materials; the space French puts before the colon used to get in the way.
+- On a French game client, items a quest asks for ("Tissu de lin : 4/6") are now recognized and kept in your bags when you send materials; the space French puts before the colon used to get in the way.
 
 ## 0.17.2
 
@@ -192,7 +197,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.13.0
 
-- **Realm type column:** the list shows what kind of realm each character is on (**RP PvP**, **PvP**, **RP** or **Normal**), each in its own colour, read from the realm's name. Click the heading to sort by it; hover the row for the realm's full name. Blank when the realm's name does not say.
+- **Realm type column:** the list shows what kind of realm each character is on (**RP PvP**, **PvP**, **RP** or **Normal**), each in its own color, read from the realm's name. Click the heading to sort by it; hover the row for the realm's full name. Blank when the realm's name does not say.
 
 ## 0.12.3
 
@@ -229,7 +234,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.11.0
 
-- **Fits any screen and text size.** The list, the profession planner and the Send materials panel now keep their layout whatever text size you play with: with bigger text the whole window is drawn bigger, so text never runs into its neighbours, and a window that would not fit your screen (a handheld's, say) is shrunk to fit.
+- **Fits any screen and text size.** The list, the profession planner and the Send materials panel now keep their layout whatever text size you play with: with bigger text the whole window is drawn bigger, so text never runs into its neighbors, and a window that would not fit your screen (a handheld's, say) is shrunk to fit.
 - **Scroll bars** on the character list and the planner's recipe list, with up and down buttons you can press with a controller's cursor; click above or below the bar's handle to jump a page. Only shown when the list is longer than the window.
 - **Send materials says why nobody is offered**, instead of just "No alt to send to yet": your other characters are on the other faction or another realm, or AltGlance still needs to learn a name (log in to them once more), or no other character is recorded yet.
 
@@ -243,7 +248,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.10.2
 
-- The **Record** button is now always there. Once your professions are recorded it reads **Update my Cooking** (or whichever of your professions is shown): press it to read that profession again, so recipes learned since show up. Its tooltip says when it was last read. On another character's profession it is greyed and says who to log in to.
+- The **Record** button is now always there. Once your professions are recorded it reads **Update my Cooking** (or whichever of your professions is shown): press it to read that profession again, so recipes learned since show up. Its tooltip says when it was last read. On another character's profession it is grayed and says who to log in to.
 
 ## 0.10.1
 
@@ -324,7 +329,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 
 ## 0.6.2
 
-- The Send materials panel is tidier and easier to read: wider, so full names fit; headings for Send to and What to send; a coloured box and On or Off on each kind; a short Make this my bank alt button (it turned green as Your bank alt); and the stacks and mails to send on their own line above a larger Send button, no longer hidden behind the last row.
+- The Send materials panel is tidier and easier to read: wider, so full names fit; headings for Send to and What to send; a colored box and On or Off on each kind; a short Make this my bank alt button (it turned green as Your bank alt); and the stacks and mails to send on their own line above a larger Send button, no longer hidden behind the last row.
 
 ## 0.6.1
 
@@ -334,7 +339,7 @@ A check-up of how AltGlance works with JunkMate and AuctionMate.
 ## 0.6.0
 
 - **Send materials:** opening a mailbox shows a panel beside it that mails your ore and stone, herbs, leather and cloth to another of your characters on the same realm and faction, 12 stacks a mail, one after another until all are sent. Pick who with the < and > buttons, turn each kind on or off, then press Send. Soulbound items, food and everything else stay in your bags. Made to be easy with a gamepad or touchscreen.
-- **Gear to disenchant:** a fifth kind on that panel, off until you turn it on: green, blue and purple weapons and armour that are not soulbound yet, for a bank alt who disenchants.
+- **Gear to disenchant:** a fifth kind on that panel, off until you turn it on: green, blue and purple weapons and armor that are not soulbound yet, for a bank alt who disenchants.
 - **Bank alt:** mark one character as your bank alt (the button on that panel, or `/alts bank <name>`), and their name is filled in on the Send Mail page whenever its To box is empty, so you need not type it. `/alts bank off` clears it.
 
 ## 0.5.0
