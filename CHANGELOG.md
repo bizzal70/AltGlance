@@ -1,5 +1,10 @@
 # AltGlance
 
+## 0.28.2
+
+- **With a controller, the cursor starts where you want to be:** on the character you're playing in the list, on the recipe you looked at last in the profession planner, and on the first line in Cooldowns, Reputation and Options.
+- **Easier to find in the game's addon list:** it now sits under one heading with the other addons, Bizzal's Forever Toolkit.
+
 ## 0.28.1
 
 - **Profession planner, easier to read on a handheld:** with large text, a material's two lines ran into each other. Each row now makes room for its text.

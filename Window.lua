@@ -537,6 +537,13 @@ local function CreateWindow()
     -- the Bank alt boxes, the remove x and the buttons at the top. Walking
     -- past the last row shown scrolls the list.
     ns.PadCursor(window)
+    -- It starts on the character being played.
+    window.padFirst = function()
+        for _, row in ipairs(rows) do
+            if row:IsShown() and row.record and row.record.isCurrent then return row end
+        end
+        return rows[1] and rows[1]:IsShown() and rows[1] or window.how
+    end
     -- Without the game's cursor, the D-pad scrolls the list (the planner
     -- has it while open).
     ns.PadKey(window, "PADDUP", function() rowList:ScrollTo(rowList.offset - 1) end, 1, true)

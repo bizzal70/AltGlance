@@ -376,6 +376,13 @@ local function CreateWindow()
     ns.PadCursor(window, function(button)
         if button and button.padIndex and button.padList == rowList then chosen = button.padIndex end
     end)
+    -- It starts on the first line that says something, else on the open page's tab.
+    window.padFirst = function()
+        for index, row in ipairs(rows) do
+            if row:IsShown() and Pickable(index) then return row end
+        end
+        return tabs[Page()]
+    end
     -- The shoulders switch pages (always borrowed while open, like the
     -- planner's); the D-pad keys are only for when the game's cursor isn't in.
     ns.PadKey(window, "PADLSHOULDER", function() SetPage("reputation") end, 2.5)

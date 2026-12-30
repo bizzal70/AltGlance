@@ -231,6 +231,7 @@ local function CreateWindow()
     ns.PadCursor(window, function(button)
         if button and button.optionIndex then chosen = button.optionIndex end
     end)
+    window.padFirst = function() return rows[1] end
     -- Without the game's cursor the D-pad moves between the rows and the
     -- right shoulder button presses one (ahead of the other AltGlance
     -- windows). Not A: the game's loot window uses it.

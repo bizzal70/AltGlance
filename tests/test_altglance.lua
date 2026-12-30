@@ -2288,3 +2288,21 @@ do
     check(not ns.db.recipes.c.Alchemy and not ns.db.recipes.c.Tailoring, "when it can't tell which is right, both are recorded again")
     ns.db.recipes, C_TradeSkillUI, GetProfessions, GetProfessionInfo, C_Timer.After, ns.db.recipesChecked = unpack(saved, 1, 6)
 end
+
+-- Where the controller's cursor starts, at every opening of each window.
+do
+    local function Open(name, toggle, what, good)
+        if _G[name] and _G[name]:IsShown() then toggle() end
+        for turn = 1, 3 do
+            toggle()
+            local w = _G[name]
+            local first = w.padFirst()
+            check(w:IsShown() and first and first:IsShown() and good(first, w), "cursor: " .. what .. ", opening " .. turn)
+            toggle()
+        end
+    end
+    Open("AltGlanceWindow", ns.ToggleWindow, "the list starts on the character being played", function(b) return b.record and b.record.isCurrent end)
+    Open("AltGlanceOptions", ns.ToggleOptions, "the options start on the first one", function(b) return b.optionIndex == 1 end)
+    Open("AltGlancePlanner", ns.TogglePlanner, "the planner starts on a recipe or Record", function(b, w) return b.recipeRow or b == w.record or b == w.recordPrompt.button end)
+    Open("AltGlancePages", function() ns.TogglePages("cooldowns") end, "the pages start on a line or their tab", function(b) return (b.line and b.line.kind ~= "header") or b.on ~= nil end)
+end

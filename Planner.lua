@@ -1151,6 +1151,15 @@ local function CreateWindow()
             Refresh()
         end
     end)
+    -- It starts on the recipe looked at last, or on Record while there are none.
+    window.padFirst = function()
+        local prompt = window.recordPrompt
+        if prompt and prompt:IsShown() then return prompt.button end
+        for _, row in ipairs(rows) do
+            if row:IsShown() and row.entry and row.entry.recipe.name == selected then return row end
+        end
+        return rows[1] and rows[1]:IsShown() and rows[1] or window.record
+    end
     -- Without the game's cursor, the D-pad drives it (ahead of the list).
     ns.PadKey(window, "PADDUP", function() ns.PlannerStep(-1) end, 2, true)
     ns.PadKey(window, "PADDDOWN", function() ns.PlannerStep(1) end, 2, true)
