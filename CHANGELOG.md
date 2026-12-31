@@ -1,5 +1,9 @@
 # AltGlance
 
+## 0.29.1
+
+- **Fixed: the controller's yellow arrow could float outside the window** when a list was scrolled with the mouse wheel or the scroll bar. The cursor now moves along to the nearest line you can see.
+
 ## 0.29.0
 
 - **New: Class quests.** See which of your characters can start a class quest now, which spell it teaches, and at what level more open up. Good for choosing who to play next. It's a button at the top of the list, a tab beside Reputation and Cooldowns, and `/alts quests`.
