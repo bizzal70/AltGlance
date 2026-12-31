@@ -744,7 +744,7 @@ function ns.Characters()
     return list, total
 end
 
-local KEPT_FIELDS = { "recipes", "reps", "cooldowns", "lockouts" }
+local KEPT_FIELDS = { "recipes", "reps", "cooldowns", "lockouts", "classQuests" }
 
 -- Takes a character who is no longer on the account off every list, keeping
 -- their record aside (db.hidden) for a minute, in case their name was only
@@ -955,6 +955,9 @@ SlashCmdList.ALTGLANCE = function(msg)
         end
     elseif command == "rep" or command == "reps" or command == "reputation" or command == "reputations" then
         ns.TogglePages("reputation")
+    elseif command == "quest" or command == "quests" or command == "class" then
+        if ns.HasClassQuests() then ns.TogglePages("quests")
+        else ns.Print("The Class quests page needs the SwiftQuest addon, version 0.15.1 or newer.") end
     elseif command == "compact" then
         ns.SetCompactList(not ns.db.compactList)
     elseif command == "debug" then
@@ -982,6 +985,7 @@ SlashCmdList.ALTGLANCE = function(msg)
         ns.Print("/alts rep - the Reputation page: every faction, your best standing, every character's on hover")
         ns.Print("/alts cd - the Cooldowns page: transmutes, Mooncloth, Salt Shaker and dungeon lockouts on all your characters")
         ns.Print("/alts cd chat - the login line saying which cooldowns are ready, on or off (/alts cd list prints them in chat)")
+        if ns.HasClassQuests() then ns.Print("/alts quests - the Class quests page: which of your characters can start one now") end
         ns.Print("/alts options - the Options window")
         ns.Print("/alts tooltip - item tooltips showing each character's count, on or off")
         ns.Print("/alts bank <name> - your bank alt, whose name the mailbox fills in (/alts bank off to clear)")

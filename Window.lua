@@ -625,7 +625,9 @@ local function CreateWindow()
     end
     window.cooldownsButton = PageButton("Cooldowns", 96, options, "cooldowns")
     window.reputationButton = PageButton("Reputation", 96, window.cooldownsButton, "reputation")
-    window.how = PageButton("How to use", 96, window.reputationButton)
+    -- Only with SwiftQuest, which knows the quests (every addon has loaded by now).
+    if ns.HasClassQuests() then window.questsButton = PageButton("Class quests", 100, window.reputationButton, "quests") end
+    window.how = PageButton("How to use", 96, window.questsButton or window.reputationButton)
     window.how:SetScript("OnClick", function() ns.ShowHowTo(window) end)
 
     -- Column headings; the sortable ones are buttons. Placed by Layout.
@@ -727,7 +729,8 @@ ns.HOWTO = {
                 "At a mailbox, AltGlance's Send materials panel opens. Choose who gets them, go to the Send Mail tab, then press Send on the panel.")
         end
         Step("INV_Misc_PocketWatch_01", "Waiting for a transmute or a dungeon?",
-            "Press Cooldowns to see when each character can do it again.")
+            "Press Cooldowns to see when each character can do it again."
+            .. (ns.HasClassQuests() and " Class quests shows who has one waiting." or ""))
         return steps
     end,
 }

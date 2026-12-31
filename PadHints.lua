@@ -159,7 +159,8 @@ function Hints.Line(window, options)
     if button and Enabled(button) then
         local does = Words(button) or Is(button, "EditBox") and "Type" or "Choose"
         -- On the x (or a Back button) A and B do the same: said once.
-        if does ~= close then parts[#parts + 1] = "{A} " .. does end
+        -- "" (padDoes): A has nothing to do there.
+        if does ~= close and does ~= "" then parts[#parts + 1] = "{A} " .. does end
     end
     local go = options.go
     if go and go ~= button and go.allowed ~= false and Enabled(go) then parts[#parts + 1] = "{Y} " .. (Words(go) or "Green button") end

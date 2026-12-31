@@ -1,11 +1,12 @@
 local addonName, ns = ...
 
--- Two more pages, in a window of their own beside the list: Reputation
+-- More pages, in a window of their own beside the list: Reputation
 -- (every faction your characters have met, the best standing first, every
 -- character's in the tooltip) and Cooldowns (profession cooldowns and
--- dungeon/raid lockouts, per character, what's ready first). Tabs at the
--- top switch between them; the list's Reputation and Cooldowns buttons,
--- /alts rep and /alts cd open them.
+-- dungeon/raid lockouts, per character, what's ready first), and with
+-- SwiftQuest also Class quests (what each character can start now). Tabs at
+-- the top switch between them; the list's buttons of the same names,
+-- /alts rep, /alts cd and /alts quests open them.
 --
 -- Controller: the game's cursor goes in (ns.PadCursor): the D-pad walks the
 -- rows (scrolling as it goes) and the tabs, and a row's tooltip shows as the
@@ -14,7 +15,7 @@ local addonName, ns = ...
 -- left/right switches All characters / This character.
 
 local ACCENT_R, ACCENT_G, ACCENT_B = 0.85, 0.63, 0.40
-local WIDTH, PADDING = 480, 12
+local WIDTH, PADDING = 540, 12
 local HEADER, BAR, FOOTER = 38, 30, 30
 local ROW_HEIGHT, VISIBLE_ROWS = 22, 14
 local SCROLL_WIDTH = 22
@@ -66,7 +67,14 @@ local function ClassColor(record)
     return 1, 1, 1
 end
 
-local function Page() return ns.db.page == "cooldowns" and "cooldowns" or "reputation" end
+-- SwiftQuest (same author) knows the class quests of whoever is played.
+function ns.HasClassQuests() return type(SwiftQuest_ClassQuestList) == "function" end
+
+local PAGES = { "reputation", "cooldowns", "quests" }      -- as the tabs stand
+local function Page()
+    if ns.db.page == "quests" and ns.HasClassQuests() then return "quests" end
+    return ns.db.page == "cooldowns" and "cooldowns" or "reputation"
+end
 local function RepMode() return ns.db.repView == "me" and "me" or "all" end
 
 ---------------------------------------------------------------------------
@@ -100,6 +108,86 @@ function ns.CooldownLines()
     end
     return out
 end
+
+---------------------------------------------------------------------------
+-- Class quests, per character
+---------------------------------------------------------------------------
+
+-- AltGlanceDB.classQuests[characterKey] = SwiftQuest's answer when they were
+-- last played. Their level and quests can't change while they're away, so it
+-- stays right.
+function ns.ReadClassQuests()
+    local key = ns.HasClassQuests() and ns.CurrentKey()
+    if not key then return end
+    local ok, list = pcall(SwiftQuest_ClassQuestList)
+    if not ok or type(list) ~= "table" or type(list.quests) ~= "table" then return end
+    ns.db.classQuests = type(ns.db.classQuests) == "table" and ns.db.classQuests or {}
+    ns.db.classQuests[key] = list
+    return list
+end
+function AltGlance_ReadClassQuests() if ns.db then ns.Try("ReadClassQuests", ns.ReadClassQuests) end end
+
+-- Everyone read so far: who can learn a spell first, then who has any to
+-- start, then the highest level.
+function ns.ClassQuestCharacters()
+    local current, list = ns.CurrentKey(), {}
+    for key, theirs in pairs(type(ns.db.classQuests) == "table" and ns.db.classQuests or {}) do
+        local record = ns.db.chars[key]
+        if record then
+            local spells = 0
+            for _, quest in ipairs(theirs.quests) do if quest.teaches and #quest.teaches > 0 then spells = spells + 1 end end
+            list[#list + 1] = { key = key, record = record, isCurrent = key == current, quests = theirs.quests, next = theirs.next, spells = spells }
+        end
+    end
+    table.sort(list, function(a, b)
+        if (a.spells > 0) ~= (b.spells > 0) then return a.spells > 0 end
+        if (#a.quests > 0) ~= (#b.quests > 0) then return #a.quests > 0 end
+        if (a.record.level or 0) ~= (b.record.level or 0) then return (a.record.level or 0) > (b.record.level or 0) end
+        return ns.DisplayName(a.record) < ns.DisplayName(b.record)
+    end)
+    return list
+end
+
+function ns.ClassQuestLines()
+    local out = {}
+    for _, character in ipairs(ns.ClassQuestCharacters()) do
+        local record = character.record
+        out[#out + 1] = { kind = "header", record = record, isCurrent = character.isCurrent,
+            text = ns.DisplayName(record) .. (record.level and (", level " .. record.level) or "") .. (record.class and (" " .. record.class) or "") }
+        for _, quest in ipairs(character.quests) do
+            out[#out + 1] = { kind = "quest", quest = quest, isCurrent = character.isCurrent }
+        end
+        local more = character.next and ("More at level " .. character.next)
+        out[#out + 1] = { kind = "next", text = #character.quests > 0 and (more or "No more after these")
+            or more and ("Nothing now. " .. more) or "No more class quests" }
+    end
+    return out
+end
+
+local function And(names) return #names < 2 and names[1] or table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names] end
+
+-- Who gives it, in the line under the list (no tooltip over the list).
+function ns.QuestWords(quest)
+    local words = quest.log and "In the quest log. " or ""
+    words = words .. (quest.where and ("Starts with " .. quest.where .. ".") or "Where it starts isn't known yet.")
+    if quest.teaches and #quest.teaches > 1 then words = words .. " Teaches " .. And(quest.teaches) .. "." end
+    return words
+end
+
+local questEvents, questSoon = CreateFrame("Frame"), false
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do
+    pcall(questEvents.RegisterEvent, questEvents, event)
+end
+questEvents:SetScript("OnEvent", function(_, event)
+    if questSoon or not ns.HasClassQuests() or not (C_Timer and C_Timer.After) then return end
+    questSoon = true
+    -- A moment later: the level and the finished quests have caught up then.
+    C_Timer.After(event == "PLAYER_LOGIN" and 8 or 3, function()
+        questSoon = false
+        AltGlance_ReadClassQuests()
+        if ns.RefreshPages then ns.RefreshPages() end
+    end)
+end)
 
 ---------------------------------------------------------------------------
 -- Tooltips
@@ -150,13 +238,25 @@ end
 
 local function RowOnEnter(row)
     local line = row.line
-    if not line or line.kind == "header" then return end
+    if not line or line.kind == "header" or line.kind == "next" then return end
+    if line.kind == "quest" then footerHint:SetText(ns.QuestWords(line.quest)) return end
     if line.kind == "faction" then FactionTooltip(row, line.faction) else CooldownTooltip(row, line) end
 end
 
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
+
+local Hint      -- the line under the list, when no row says anything there
+
+-- A on a quest of the character being played: SwiftQuest shows the way.
+local function RowOnClick(row)
+    local line = row.line
+    if not (line and line.kind == "quest" and line.isCurrent and type(SwiftQuest_ClassQuests) == "function") then return end
+    if InCombatLockdown and InCombatLockdown() then ns.Print("Not in a fight: press it again when it's over.") return end
+    window:Hide()
+    SwiftQuest_ClassQuests()
+end
 
 local function CreateRow(index)
     local row = CreateFrame("Button", nil, rowList.child)
@@ -177,7 +277,7 @@ local function CreateRow(index)
     row.who:SetWidth(84)
     row.right = Label(row, "GameFontHighlightSmall", "RIGHT")
     row.right:SetPoint("RIGHT", -8, 0)
-    row.right:SetWidth(ROW_WIDTH - 200)
+    row.right:SetWidth(ROW_WIDTH - 224)
     -- The standing bar: the game's standing colour, filled as far as the
     -- character is through that standing, with its name on it.
     row.bar = CreateFrame("Frame", nil, row)
@@ -191,7 +291,11 @@ local function CreateRow(index)
     row.barText = Label(row.bar, "GameFontHighlightSmall", "CENTER")
     row.barText:SetPoint("CENTER")
     row:SetScript("OnEnter", RowOnEnter)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+        if row.line and row.line.kind == "quest" then Hint() end
+    end)
+    row:SetScript("OnClick", RowOnClick)
     rows[index] = row
     return row
 end
@@ -205,6 +309,9 @@ local function ShowLine(row, line)
     row.bar:SetShown(line.kind == "faction")
     row.who:SetText("")
     row.right:SetText("")
+    -- "": A has nothing to do there, and isn't offered.
+    row.text:SetWidth((header or line.kind == "next") and ROW_WIDTH - 24 or BAR_X - 100)
+    row.padDoes = line.kind == "quest" and line.isCurrent and "Show me the way" or ""
     if header then
         row.text:SetPoint("LEFT", 4, 0)
         row.text:SetText(line.text .. (line.isCurrent and "  (you)" or ""))
@@ -228,6 +335,19 @@ local function ShowLine(row, line)
         local share = best.rep.standing ~= 8 and (best.rep.max or 0) > 0 and math.min(1, (best.rep.cur or 0) / best.rep.max) or 1
         row.fill:SetWidth(math.max(1, (BAR_WIDTH - 2) * share))
         row.barText:SetText(ns.StandingLabel(best.rep.standing))
+    elseif line.kind == "quest" then
+        local quest = line.quest
+        row.text:SetText(quest.name)
+        if quest.teaches and #quest.teaches > 0 then
+            row.right:SetText("Teaches " .. quest.teaches[1] .. (#quest.teaches > 1 and (" +" .. #quest.teaches - 1) or ""))
+            row.right:SetTextColor(0.31, 0.82, 0.31)
+        else
+            row.right:SetText(quest.log and "In the quest log" or quest.where or "")
+            row.right:SetTextColor(0.75, 0.75, 0.75)
+        end
+    elseif line.kind == "next" then
+        row.text:SetText(line.text)
+        row.text:SetTextColor(0.6, 0.6, 0.6)
     elseif line.kind == "cooldown" then
         local item = line.item
         row.text:SetText(item.name)
@@ -251,6 +371,20 @@ local function ShowChosen()
     end
 end
 
+function Hint()
+    local page = Page()
+    local on = page == "reputation" and "a faction to see every character's standing."
+        or page == "quests" and "a quest to see who gives it." or "a line for when exactly it's ready."
+    if not ns.PadUsed() then
+        footerHint:SetText("Hover over " .. on)
+    elseif ns.PadCursorOn() then
+        footerHint:SetText(page == "quests" and ("Land on " .. on) or "Land on a row for details.")
+    else
+        footerHint:SetText(ns.PadHints.Fill(page == "reputation" and "{LB} / {RB} switch page.  {DPAD} picks a row; left or right: whose.  {B} closes."
+            or "{LB} / {RB} switch page.  {DPAD} picks a row.  {B} closes.", 18))
+    end
+end
+
 local function Refresh()
     if not window then return end
     local page = Page()
@@ -266,6 +400,11 @@ local function Refresh()
         emptyLabel:SetText(RepMode() == "all"
             and "No reputations recorded yet.\nThey're read as each of your characters logs in."
             or "No reputations recorded for this character yet.\nThey're read a few seconds after logging in.")
+    elseif page == "quests" then
+        lines = ns.ClassQuestLines()
+        barLabel:SetText("What each character can start now. Log in once on each to add them.")
+        viewButton:Hide()
+        emptyLabel:SetText("Nothing to show yet.\nClass quests are read a few seconds after\neach of your characters logs in.")
     else
         lines = ns.CooldownLines()
         barLabel:SetText("Profession cooldowns and dungeon lockouts. Ready first.")
@@ -288,16 +427,7 @@ local function Refresh()
     emptyLabel:SetShown(#lines == 0)
     if chosen and not Pickable(chosen) then chosen = nil end
     ShowChosen()
-    local cursor = ns.PadCursorOn()
-    if not ns.PadUsed() then
-        footerHint:SetText(page == "reputation" and "Hover over a faction to see every character's standing."
-            or "Hover over a line for when exactly it's ready.")
-    elseif cursor then
-        footerHint:SetText("Land on a row for details.")
-    else
-        footerHint:SetText(ns.PadHints.Fill(page == "reputation" and "{LB} / {RB} switch page.  {DPAD} picks a row; left or right: whose.  {B} closes."
-            or "{LB} / {RB} switch page.  {DPAD} picks a row.  {B} closes.", 18))
-    end
+    Hint()
 end
 ns.RefreshPages = function()
     if window and window:IsShown() then Refresh() end
@@ -313,6 +443,14 @@ local function SetPage(page)
     Refresh()
 end
 ns.SetPage = SetPage
+
+-- The shoulders: the page beside this one.
+local function StepPage(delta)
+    local at = 1
+    for index, page in ipairs(PAGES) do if page == Page() then at = index end end
+    local page = PAGES[at + delta]
+    if page and tabs[page]:IsShown() then SetPage(page) end
+end
 
 function ns.ToggleRepView()
     ns.db.repView = RepMode() == "all" and "me" or "all"
@@ -385,8 +523,8 @@ local function CreateWindow()
     end
     -- The shoulders switch pages (always borrowed while open, like the
     -- planner's); the D-pad keys are only for when the game's cursor isn't in.
-    ns.PadKey(window, "PADLSHOULDER", function() SetPage("reputation") end, 2.5)
-    ns.PadKey(window, "PADRSHOULDER", function() SetPage("cooldowns") end, 2.5)
+    ns.PadKey(window, "PADLSHOULDER", function() StepPage(-1) end, 2.5)
+    ns.PadKey(window, "PADRSHOULDER", function() StepPage(1) end, 2.5)
     ns.PadKey(window, "PADDUP", function() Step(-1) end, 2.5, true)
     ns.PadKey(window, "PADDDOWN", function() Step(1) end, 2.5, true)
     ns.PadKey(window, "PADDLEFT", function() if Page() == "reputation" then ns.ToggleRepView() end end, 2.5, true)
@@ -415,8 +553,13 @@ local function CreateWindow()
     close:SetScript("OnClick", function() window:Hide() end)
 
     -- The tabs.
+    tabs.quests = HeaderButton(header, "Class quests", 100)
+    tabs.quests:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    tabs.quests:SetScript("OnClick", function() SetPage("quests") end)
+    tabs.quests:SetShown(ns.HasClassQuests())
     tabs.cooldowns = HeaderButton(header, "Cooldowns", 100)
-    tabs.cooldowns:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    if ns.HasClassQuests() then tabs.cooldowns:SetPoint("RIGHT", tabs.quests, "LEFT", -6, 0)
+    else tabs.cooldowns:SetPoint("RIGHT", close, "LEFT", -8, 0) end
     tabs.cooldowns:SetScript("OnClick", function() SetPage("cooldowns") end)
     tabs.reputation = HeaderButton(header, "Reputation", 100)
     tabs.reputation:SetPoint("RIGHT", tabs.cooldowns, "LEFT", -6, 0)
@@ -467,7 +610,7 @@ local function CreateWindow()
     window.scrollBar = scrollBar
 end
 
--- Opens the window on `page` ("reputation" or "cooldowns"); pressed again
+-- Opens the window on `page` ("reputation", "cooldowns" or "quests"); pressed again
 -- on the page it's showing, closes it.
 function ns.TogglePages(page)
     if not window then CreateWindow() end
@@ -478,7 +621,8 @@ function ns.TogglePages(page)
     end
     -- Fresh figures for the character being played (never in a fight).
     if not (InCombatLockdown and InCombatLockdown()) then
-        if page == "reputation" then ns.Try("ReadReputation", ns.ReadReputation)
+        if page == "quests" then AltGlance_ReadClassQuests()
+        elseif page == "reputation" then ns.Try("ReadReputation", ns.ReadReputation)
         else ns.Try("ReadKnownCooldowns", ns.ReadKnownCooldowns) end
     end
     if window:IsShown() then
@@ -486,6 +630,9 @@ function ns.TogglePages(page)
     else
         ns.db.page = page
         chosen = nil
+        -- Every row any page needs, made before it opens: nothing may be made
+        -- in an open window with a controller.
+        for index = #rows + 1, math.max(#ns.ReputationLines("all"), #ns.CooldownLines(), #ns.ClassQuestLines()) do CreateRow(index) end
         Refresh()
         ns.ShowWindow(window, "pagesPosition")
     end

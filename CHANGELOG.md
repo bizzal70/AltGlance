@@ -1,5 +1,12 @@
 # AltGlance
 
+## 0.29.0
+
+- **New: Class quests.** See which of your characters can start a class quest now, which spell it teaches, and at what level more open up. Good for choosing who to play next. It's a button at the top of the list, a tab beside Reputation and Cooldowns, and `/alts quests`.
+- It needs SwiftQuest 0.15.1 or newer, which knows the quests. Without it the page stays hidden and nothing else changes. Log in once on each character to add them.
+- Land on a quest to see who gives it, in the line under the list. On the character you're playing, press the quest and SwiftQuest opens to show the way.
+- With a controller, the left and right shoulder buttons go one page back or on. The line under the window no longer offers A where it does nothing.
+
 ## 0.28.2
 
 - **With a controller, the cursor starts where you want to be:** on the character you're playing in the list, on the recipe you looked at last in the profession planner, and on the first line in Cooldowns, Reputation and Options.

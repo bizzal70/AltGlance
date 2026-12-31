@@ -2306,3 +2306,85 @@ do
     Open("AltGlancePlanner", ns.TogglePlanner, "the planner starts on a recipe or Record", function(b, w) return b.recipeRow or b == w.record or b == w.recordPrompt.button end)
     Open("AltGlancePages", function() ns.TogglePages("cooldowns") end, "the pages start on a line or their tab", function(b) return (b.line and b.line.kind ~= "header") or b.on ~= nil end)
 end
+
+-- Class quests, told by SwiftQuest (Pages.lua).
+do
+    local function Texts()
+        local all = {}
+        for _, row in ipairs(AltGlancePages.rowList.rows) do
+            if row:IsShown() then all[#all + 1] = (row.text:GetText() or "") .. " | " .. (row.right:GetText() or "") end
+        end
+        return table.concat(all, "\n")
+    end
+    if AltGlancePages:IsShown() then AltGlancePages:Hide() end
+    -- Without SwiftQuest: no page, no button, no error.
+    check(not ns.HasClassQuests() and AltGlanceWindow.questsButton == nil and not AltGlancePages.tabs.quests:IsShown(), "class quests: without SwiftQuest nothing shows")
+    local before = #printed
+    SlashCmdList.ALTGLANCE("quests")
+    check(not AltGlancePages:IsShown() and printed[#printed]:find("needs the SwiftQuest addon", 1, true), "class quests: and the command says what it needs")
+    ns.db.page = "quests"
+    ns.TogglePages()
+    check(AltGlancePages.tabs.reputation.on:IsShown(), "class quests: a page kept from before falls back to one that is there")
+    _G["AltGlancePagesPadPADRSHOULDER"].__scripts.OnClick(); _G["AltGlancePagesPadPADRSHOULDER"].__scripts.OnClick()
+    check(ns.db.page == "cooldowns", "class quests: the shoulders don't go to it either")
+    AltGlancePages:Hide()
+
+    local ANSWER = { level = 20, next = 30, quests = {
+        { name = "The Shieldsmith", level = 20, where = "Yorus Barleybrew in Redridge Mountains", teaches = { "Berserker Stance", "Intercept" } },
+        { name = "Path of Iron", level = 20, log = true, teaches = {} }, { name = "Lost One", level = 10, teaches = {} } } }
+    local opened = 0
+    SwiftQuest_ClassQuestList = function() return ANSWER end
+    SwiftQuest_ClassQuests = function() opened = opened + 1 end
+    AltGlancePages.tabs.quests:Show()        -- made when the window is, after every addon has loaded
+    local me = ns.CurrentKey()
+    local others = {}
+    for key in pairs(ns.db.chars) do if key ~= me then others[#others + 1] = key end end
+    table.sort(others)
+    ns.db.classQuests = { [others[1]] = { level = 12, quests = {}, next = 14 }, ["Player-60-gone"] = { level = 9, quests = {} } }
+    SlashCmdList.ALTGLANCE("quests")
+    check(AltGlancePages:IsShown() and ns.db.page == "quests" and ns.db.classQuests[me] == ANSWER, "class quests: the page opens, with this character read afresh")
+    local rows, said = AltGlancePages.rowList.rows, Texts()
+    check(rows[1].line.kind == "header" and rows[1].text:GetText():find("(you)", 1, true) and rows[1].padSkip, "class quests: who can learn a spell comes first: " .. rows[1].text:GetText())
+    check(said:find("The Shieldsmith | Teaches Berserker Stance +1", 1, true) and said:find("Path of Iron | In the quest log", 1, true)
+        and said:find("More at level 30 | ", 1, true) and said:find("Nothing now. More at level 14 | ", 1, true), "class quests: what, what for, and when more: " .. said)
+    check(#ns.ClassQuestCharacters() == 2, "class quests: someone not on the list isn't shown")
+    check(AltGlancePages.padFirst() == rows[2], "class quests: the cursor starts on the first quest")
+    rows[2].__scripts.OnEnter(rows[2])
+    check(AltGlancePages.hint:GetText() == "Starts with Yorus Barleybrew in Redridge Mountains. Teaches Berserker Stance and Intercept.", "class quests: who gives it, under the list: " .. AltGlancePages.hint:GetText())
+    rows[2].__scripts.OnLeave(rows[2])
+    check(AltGlancePages.hint:GetText():find("see who gives it", 1, true), "class quests: and off it again the usual line")
+    check(rows[2].padDoes == "Show me the way" and rows[5].padDoes == "", "class quests: A is offered only where it does something")
+    check(ns.QuestWords({ name = "x", teaches = {} }) == "Where it starts isn't known yet.", "class quests: an unknown start is said")
+    local fighting = InCombatLockdown
+    InCombatLockdown = function() return true end
+    rows[2].__scripts.OnClick(rows[2])
+    check(opened == 0 and AltGlancePages:IsShown(), "class quests: not in a fight")
+    InCombatLockdown = fighting
+    rows[5].__scripts.OnClick(rows[5])
+    check(opened == 0, "class quests: other rows do nothing")
+    rows[2].__scripts.OnClick(rows[2])
+    check(opened == 1 and not AltGlancePages:IsShown(), "class quests: A opens SwiftQuest, which shows the way")
+
+    -- Pages with the shoulders, there and back.
+    ns.TogglePages("reputation")
+    local R, L = _G["AltGlancePagesPadPADRSHOULDER"].__scripts.OnClick, _G["AltGlancePagesPadPADLSHOULDER"].__scripts.OnClick
+    R(); R(); R()
+    check(ns.db.page == "quests", "class quests: the right shoulder goes on to it")
+    L(); check(ns.db.page == "cooldowns", "class quests: and the left one back")
+    AltGlancePages:Hide()
+
+    -- Three openings; the answer going wrong; a character that goes.
+    for turn = 1, 3 do
+        ns.TogglePages("quests")
+        check(AltGlancePages.padFirst() == rows[2], "class quests: the cursor, opening " .. turn)
+        ns.TogglePages("quests")
+    end
+    SwiftQuest_ClassQuestList = function() error("broken") end
+    AltGlance_ReadClassQuests()
+    SwiftQuest_ClassQuestList = function() return nil end
+    AltGlance_ReadClassQuests()
+    check(ns.db.classQuests[me] == ANSWER, "class quests: no answer keeps what was known")
+    ns.Forget(others[1])
+    check(ns.db.classQuests[others[1]] == nil, "class quests: a removed character's go too")
+    SwiftQuest_ClassQuestList, SwiftQuest_ClassQuests = nil, nil
+end

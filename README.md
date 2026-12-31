@@ -26,7 +26,7 @@ On a small screen (a handheld's, say), **Fewer columns** turns itself on the fir
 
 Click a column heading to sort by it; click again to reverse. Sorting by **Faction** puts all your Alliance characters together and all your Horde ones together, highest level first within each. Hover a row for more detail.
 
-Two more pages open from the **Reputation** and **Cooldowns** buttons at the top of the list (or `/alts rep` and `/alts cd`): see [Reputation](#reputation) and [Cooldowns](#cooldowns).
+More pages open from the **Reputation** and **Cooldowns** buttons at the top of the list (or `/alts rep` and `/alts cd`): see [Reputation](#reputation) and [Cooldowns](#cooldowns). With SwiftQuest there is a third, [Class quests](#class-quests).
 
 ## Using it
 
@@ -46,6 +46,7 @@ AltGlance is also listed in **Esc > Options > AddOns**, and in **Esc > Options >
 | `/alts find <item>` | Which of your characters on this realm and faction has an item, in bags, bank or mail: `/alts find linen` |
 | `/alts rep` | The Reputation page: every faction your characters have met, the best standing, everyone's on hover |
 | `/alts cd` | The Cooldowns page: transmutes, Mooncloth, the Salt Shaker and dungeon or raid lockouts on all your characters |
+| `/alts quests` | The Class quests page: which of your characters can start one now (with SwiftQuest) |
 | `/alts cd chat` | The login line saying which cooldowns are ready, on or off (also in Options) |
 | `/alts cd list` | The same cooldowns and lockouts, printed in chat |
 | `/alts uses <material>` | Every recipe your characters here know that uses it (without a name: the last material you pointed at) |
@@ -75,6 +76,12 @@ The **Reputation** page lists every faction any of your characters has met, unde
 The button at the top switches between **All characters** (the best of them) and **This character** (only the one you're playing, with their progress).
 
 Standings are read a few seconds after logging in and whenever they change. Headers you've folded in the game's reputation window are opened for a moment to read what's under them, then folded again (not while that window is open, and never in a fight). A character's standings appear once you've logged in to them with AltGlance 0.25.0 or later.
+
+## Class quests
+
+With [SwiftQuest](https://www.curseforge.com/wow/addons/swiftquest) 0.15.1 or newer, the Class quests page shows for each character the class quests they can start now, the spell a quest teaches, and the level when more open up. Whoever can learn a spell comes first. Land on a quest (or point at it) to see who gives it. On the character you're playing, press a quest and SwiftQuest opens to show the way.
+
+A character is added once you've logged in to them, and brought up to date each time you play them. Quests you hid in SwiftQuest with **Not for me** stay out. Without SwiftQuest the page isn't there.
 
 ## Cooldowns
 
@@ -159,8 +166,8 @@ With a game controller, the game's own cursor goes into AltGlance's windows (the
 | **A** | Sort by a heading, tick Bank alt, remove (press twice) | Press the button you're on | Change the row | Press a tab or All characters / This character |
 | **B** | Close | Close | Close | Close |
 | **Y** | | Craft (or Record) | | |
-| **Left shoulder** | | Add to plan | | Reputation page |
-| **Right shoulder** | | Craft (or Record) | Change the row | Cooldowns page |
+| **Left shoulder** | | Add to plan | | Page before |
+| **Right shoulder** | | Craft (or Record) | Change the row | Next page |
 
 **Y** presses the button that shows a Y picture: Craft (or Record) in the planner, and Send on the mailbox's Send materials panel. Y is only borrowed while such a button is on screen, and is left alone while another addon's window uses it. If the game's controller menus are off, the D-pad does the old jobs instead: it scrolls the list, picks a recipe (left and right change the profession), picks a row in Options, and on the Reputation and Cooldowns pages picks a row (left and right switch All characters / This character).
 
